@@ -1,0 +1,15 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy: #062148;
+  --color-gold: #b48629;
+}
+
+body {
+  @apply antialiased text-slate-900 bg-white;
+}
+
+/* Custom Component Class */
+.italic-black {
+  @apply italic font-black;
+}
