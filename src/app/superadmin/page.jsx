@@ -1,6 +1,6 @@
 "use client";
 import React, { useState, useEffect } from "react";
-import { db } from "../lib/firebase"; // Tabbatar wannan hanyar ta dace da inda firebase.js yake
+import { db } from "../../lib/firebase"; // Tabbatar wannan hanyar ta dace da inda firebase.js yake
 import {
   collection,
   getDocs,
