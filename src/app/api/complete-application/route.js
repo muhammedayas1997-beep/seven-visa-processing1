@@ -1,24 +1,30 @@
 import { NextResponse } from "next/server";
 import crypto from "crypto";
 import nodemailer from "nodemailer";
-import admin from "firebase-admin";
+import { initializeApp, getApps, cert } from "firebase-admin/app";
+import { getAuth } from "firebase-admin/auth";
+import { getFirestore, FieldValue } from "firebase-admin/firestore";
 
-if (!admin.apps.length) {
-  const privateKey = process.env.FIREBASE_PRIVATE_KEY
-    ? process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, "\n")
-    : undefined;
+function getFirebaseAdmin() {
+  if (!getApps().length) {
+    const privateKey = process.env.FIREBASE_PRIVATE_KEY
+      ? process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, "\n")
+      : undefined;
 
-  admin.initializeApp({
-    credential: admin.credential.cert({
-      projectId: process.env.FIREBASE_PROJECT_ID,
-      clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
-      privateKey,
-    }),
-  });
+    initializeApp({
+      credential: cert({
+        projectId: process.env.FIREBASE_PROJECT_ID,
+        clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
+        privateKey,
+      }),
+    });
+  }
+
+  return {
+    authAdmin: getAuth(),
+    dbAdmin: getFirestore(),
+  };
 }
-
-const authAdmin = admin.auth();
-const dbAdmin = admin.firestore();
 
 const SERVICE_CONFIG = {
   scholarship: {
@@ -33,14 +39,14 @@ const SERVICE_CONFIG = {
     label: "Work Visa & International Job Placement",
     dashboardRoute: "/dashboard/work-visa",
     collectionName: "applications",
-    defaultStatus: "25% Upfront Paid & Account Ready",
+    defaultStatus: "Complete Processing Fee Paid & Account Ready",
   },
   "visit-visa": {
     key: "visit-visa",
     label: "Visit & Tourist Visa",
     dashboardRoute: "/dashboard/visit-visa",
     collectionName: "visit_visa_applications",
-    defaultStatus: "Paid & Account Ready",
+    defaultStatus: "Complete Processing Fee Paid & Account Ready",
   },
 };
 
@@ -192,6 +198,7 @@ async function sendCredentialsEmail({
 
 export async function POST(req) {
   try {
+    const { authAdmin, dbAdmin } = getFirebaseAdmin();
     const body = await req.json();
     const {
       fullName,
@@ -262,8 +269,8 @@ export async function POST(req) {
           dashboardRoute: serviceMeta.dashboardRoute,
           applicationId,
           passportNumber: cleanPassport,
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp(),
+          createdAt: FieldValue.serverTimestamp(),
         },
         { merge: true }
       );
@@ -283,7 +290,7 @@ export async function POST(req) {
           paymentReference: paymentReference || "",
           amountPaid: amountPaid || null,
           extraDetails: extraDetails || {},
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp(),
         },
         { merge: true }
       );
@@ -304,8 +311,8 @@ export async function POST(req) {
       paymentReference: paymentReference || "",
       amountPaid: amountPaid || null,
       extraDetails: extraDetails || {},
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
+      createdAt: FieldValue.serverTimestamp(),
     };
 
     await dbAdmin
