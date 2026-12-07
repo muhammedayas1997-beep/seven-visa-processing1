@@ -1,6 +1,6 @@
 "use client";
 import React, { useState } from "react";
-import { db, storage } from "@/lib/firebase";
+import { db } from "../../lib/firebase";
 import { collection, addDoc } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 
