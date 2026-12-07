@@ -141,7 +141,8 @@ export default function VisitVisaForm() {
       "============================================================",
       `Application ID   : ${receipt.applicationId}`,
       `Payment Reference: ${receipt.paymentRef}`,
-      `Status           : PAID & VERIFIED`,
+      `Status           : PAID & PORTAL ACCOUNT CREATED`,
+      `Portal Email     : ${receipt.email}`,
       `Date Issued      : ${new Date().toISOString()}`,
       "------------------------------------------------------------",
       `Applicant Name   : ${receipt.fullName}`,
@@ -178,12 +179,50 @@ export default function VisitVisaForm() {
 
   const finalizeVisitSubmission = async (paymentRef = "PAID-VISIT-VISA") => {
     const appId = `VST-2026-${Math.floor(10000 + Math.random() * 90000)}`;
+    const cleanEmail = visitData.email.trim().toLowerCase();
     const amountNGN = Math.round(selectedDestination.feeUSD * USD_TO_NGN_RATE);
+
+    // 1. Automatically create Firebase user & password using the applicant's email and email credentials
+    const accountResponse = await fetch("/api/complete-application", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        applicationId: appId,
+        paymentReference: paymentRef,
+        email: cleanEmail,
+        fullName: visitData.fullName,
+        phone: visitData.phone,
+        passportNumber: visitData.passportNumber,
+        serviceType: "visit-visa",
+        amountPaid: amountNGN,
+        extraDetails: {
+          destinationLabel: selectedDestination.label,
+          destinationCountry: selectedDestination.country,
+          visitType: visitData.visitType,
+          arrivalDate: visitData.arrivalDate,
+          departureDate: visitData.departureDate,
+          accommodationType: visitData.accommodationType,
+          hostOrHotelName: visitData.hostOrHotelName,
+          processingDays: selectedDestination.processingDays,
+        },
+      }),
+    });
+
+    const accountData = await accountResponse.json();
+    if (!accountResponse.ok) {
+      throw new Error(
+        accountData.error ||
+          "Payment succeeded, but automatic account creation or credential email failed."
+      );
+    }
 
     const record = {
       ...visitData,
+      email: cleanEmail,
+      uid: accountData.uid || "",
       applicationId: appId,
       visaCategory: "Visit & Tourist Visa",
+      serviceType: "visit-visa",
       destinationCountry: selectedDestination.country,
       processingDays: selectedDestination.processingDays,
       feeUSD: selectedDestination.feeUSD,
@@ -193,6 +232,7 @@ export default function VisitVisaForm() {
       paymentRef,
       paymentStatus: "PAID",
       refundStatus: "NONE",
+      credentialsSent: true,
       submittedAt: new Date(),
     };
 
@@ -202,7 +242,7 @@ export default function VisitVisaForm() {
       ...prev,
       applicationId: appId,
       paymentRef,
-      email: visitData.email,
+      email: cleanEmail,
     }));
   };
 
@@ -239,6 +279,12 @@ export default function VisitVisaForm() {
         onSuccess: async (transaction) => {
           try {
             await finalizeVisitSubmission(transaction.reference);
+          } catch (err) {
+            console.error("Post-payment account/application error:", err);
+            alert(
+              err.message ||
+                "Payment succeeded, but there was an error creating your portal account or sending credentials."
+            );
           } finally {
             setSubmittingVisit(false);
           }
@@ -329,11 +375,11 @@ export default function VisitVisaForm() {
               Refund Policy & Eligibility
             </p>
             <p>
-              • Eligible payments cancelled prior to consular submission or
+              - Eligible payments cancelled prior to consular submission or
               unprocessed internal bookings qualify for review.
             </p>
             <p>
-              • Once an application is submitted to an embassy, visa portal, or
+              - Once an application is submitted to an embassy, visa portal, or
               consulate, statutory embassy fees are non-refundable.
             </p>
           </div>
@@ -489,8 +535,14 @@ export default function VisitVisaForm() {
               </h4>
             </div>
             <span className="bg-emerald-100 text-emerald-800 text-xs font-black px-4 py-1.5 rounded-full">
-              PAID & CONFIRMED ✓
+              PAID & ACCOUNT CREATED ✓
             </span>
+          </div>
+
+          <div className="bg-emerald-50 border border-emerald-300 rounded-2xl p-4 text-xs text-emerald-950">
+            Your client portal username (<strong>{visitReceipt.email}</strong>)
+            and automatically generated password have been sent to your email
+            address.
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs font-mono">
@@ -499,6 +551,10 @@ export default function VisitVisaForm() {
               <strong className="text-slate-900 uppercase">
                 {visitReceipt.fullName}
               </strong>
+            </div>
+            <div className="bg-white p-4 rounded-2xl border border-slate-200">
+              <span className="text-slate-400 block">PORTAL USERNAME (EMAIL)</span>
+              <strong className="text-slate-900">{visitReceipt.email}</strong>
             </div>
             <div className="bg-white p-4 rounded-2xl border border-slate-200">
               <span className="text-slate-400 block">DESTINATION & FEE</span>
@@ -518,7 +574,7 @@ export default function VisitVisaForm() {
                 {visitReceipt.arrivalDate} → {visitReceipt.departureDate}
               </strong>
             </div>
-            <div className="bg-white p-4 rounded-2xl border border-slate-200 sm:col-span-2">
+            <div className="bg-white p-4 rounded-2xl border border-slate-200">
               <span className="text-slate-400 block">PAYMENT REFERENCE</span>
               <strong className="text-blue-700 break-all">
                 {visitReceipt.paymentRef}
@@ -541,6 +597,12 @@ export default function VisitVisaForm() {
             >
               🖨 Print Receipt
             </button>
+            <a
+              href="/login"
+              className="bg-blue-900 hover:bg-blue-800 text-white font-black py-4 px-6 rounded-2xl text-xs uppercase tracking-widest transition shadow-lg inline-flex items-center"
+            >
+              Client Portal Login →
+            </a>
             <button
               type="button"
               onClick={() => setActiveMode("refund")}
@@ -644,7 +706,7 @@ export default function VisitVisaForm() {
 
             <div>
               <label className="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">
-                Email Address *
+                Email Address (Used for Automatic Account & Credentials) *
               </label>
               <input
                 type="email"
@@ -783,98 +845,92 @@ export default function VisitVisaForm() {
               </label>
               <textarea
                 name="tripPurpose"
+                rows={3}
                 value={visitData.tripPurpose}
                 onChange={handleChange}
-                rows={3}
                 required
-                placeholder="Describe your visit or tourist itinerary, destinations, and travel purpose..."
+                placeholder="Describe your travel itinerary, purpose of visit, and planned activities..."
                 className="w-full border-2 border-slate-200 focus:border-[#062148] rounded-2xl p-3 outline-none font-medium text-slate-800"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 pt-2">
-            <div className="bg-slate-50 p-4 rounded-2xl border border-dashed border-slate-300">
-              <label className="block text-[10px] font-black text-slate-600 uppercase mb-2">
-                1. Passport Data Page *
+          {/* Document Uploads */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+            <div className="border border-slate-200 rounded-2xl p-4 bg-slate-50">
+              <label className="block font-black text-slate-700 uppercase tracking-wider mb-1">
+                Passport Data Page *
               </label>
               <input
                 type="file"
-                accept=".pdf,.jpg,.jpeg,.png"
                 onChange={(e) => handleFileUpload(e, "passportCopy")}
-                required
-                className="w-full text-xs text-slate-600"
+                className="w-full text-xs"
               />
               {visitFiles.passportCopy && (
-                <p className="mt-2 text-[11px] font-bold text-emerald-700">
-                  ✓ {visitFiles.passportCopy.name}
+                <p className="text-emerald-700 font-semibold mt-1">
+                  {visitFiles.passportCopy.name} ({visitFiles.passportCopy.sizeKB} KB)
                 </p>
               )}
             </div>
 
-            <div className="bg-slate-50 p-4 rounded-2xl border border-dashed border-slate-300">
-              <label className="block text-[10px] font-black text-slate-600 uppercase mb-2">
-                2. Passport Photo *
+            <div className="border border-slate-200 rounded-2xl p-4 bg-slate-50">
+              <label className="block font-black text-slate-700 uppercase tracking-wider mb-1">
+                Passport Photograph *
               </label>
               <input
                 type="file"
-                accept=".jpg,.jpeg,.png,.pdf"
                 onChange={(e) => handleFileUpload(e, "passportPhoto")}
-                required
-                className="w-full text-xs text-slate-600"
+                className="w-full text-xs"
               />
               {visitFiles.passportPhoto && (
-                <p className="mt-2 text-[11px] font-bold text-emerald-700">
-                  ✓ {visitFiles.passportPhoto.name}
+                <p className="text-emerald-700 font-semibold mt-1">
+                  {visitFiles.passportPhoto.name} ({visitFiles.passportPhoto.sizeKB} KB)
                 </p>
               )}
             </div>
 
-            <div className="bg-slate-50 p-4 rounded-2xl border border-dashed border-slate-300">
-              <label className="block text-[10px] font-black text-slate-600 uppercase mb-2">
-                3. Itinerary / Supporting Doc (Optional)
+            <div className="border border-slate-200 rounded-2xl p-4 bg-slate-50">
+              <label className="block font-black text-slate-700 uppercase tracking-wider mb-1">
+                Bank / Itinerary Proof (Optional)
               </label>
               <input
                 type="file"
-                accept=".pdf,.jpg,.jpeg,.png"
                 onChange={(e) => handleFileUpload(e, "bankOrItineraryDoc")}
-                className="w-full text-xs text-slate-600"
+                className="w-full text-xs"
               />
               {visitFiles.bankOrItineraryDoc && (
-                <p className="mt-2 text-[11px] font-bold text-emerald-700">
-                  ✓ {visitFiles.bankOrItineraryDoc.name}
+                <p className="text-emerald-700 font-semibold mt-1">
+                  {visitFiles.bankOrItineraryDoc.name} (
+                  {visitFiles.bankOrItineraryDoc.sizeKB} KB)
                 </p>
               )}
             </div>
           </div>
 
-          <label className="flex items-start gap-3 text-xs font-bold text-slate-700 cursor-pointer bg-amber-50/60 p-4 rounded-2xl border border-amber-200">
+          <label className="flex items-start gap-2.5 text-xs text-slate-700">
             <input
               type="checkbox"
               name="termsAgreed"
               checked={visitData.termsAgreed}
               onChange={handleChange}
-              required
-              className="accent-[#062148] h-4 w-4 mt-0.5"
+              className="mt-0.5"
             />
             <span>
-              I confirm that all details provided are accurate and I accept the
-              visit visa processing timeline and refund terms.
+              I accept the visit and tourist visa terms and agree that after
+              payment, my portal account (using{" "}
+              <strong>{visitData.email || "my email"}</strong>) and generated
+              password will be created automatically and sent to my email.
             </span>
           </label>
 
           <button
             type="submit"
             disabled={submittingVisit}
-            className={`w-full py-5 rounded-2xl font-black text-base sm:text-lg uppercase tracking-wider transition shadow-xl cursor-pointer ${
-              submittingVisit
-                ? "bg-slate-400 text-white cursor-not-allowed"
-                : "bg-[#062148] hover:bg-[#b48629] hover:text-[#062148] text-white"
-            }`}
+            className="w-full py-4 rounded-2xl font-black text-sm uppercase tracking-wider bg-[#062148] hover:bg-[#b48629] hover:text-[#062148] text-white transition shadow-lg cursor-pointer"
           >
             {submittingVisit
-              ? "INITIALIZING DIRECT PAYMENT..."
-              : `PAY DIRECTLY & APPLY (${selectedDestination.displayFee}) →`}
+              ? "PROCESSING PAYMENT, CREATING ACCOUNT & SENDING EMAIL..."
+              : `PAY ${selectedDestination.displayFee} & CREATE PORTAL ACCOUNT →`}
           </button>
         </form>
       )}

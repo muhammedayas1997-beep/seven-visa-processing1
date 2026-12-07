@@ -6,22 +6,22 @@ import { getStorage } from "firebase/storage";
 const firebaseConfig = {
   apiKey:
     process.env.NEXT_PUBLIC_FIREBASE_API_KEY ||
-    "AIzaSyDSwd1ThEdNo8UiKC7xsCiJ4LoCxaF--u0",
+    "AIzaSyDeQEwJJ2uCsJtEXepTJgMGhH4fgsinvyQ",
   authDomain:
     process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN ||
-    "seven-visa-processing1.firebaseapp.com",
+    "seven-visa-processing.firebaseapp.com",
   projectId:
     process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ||
-    "seven-visa-processing1",
+    "seven-visa-processing",
   storageBucket:
     process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET ||
-    "seven-visa-processing1.firebasestorage.app",
+    "seven-visa-processing.firebasestorage.app",
   messagingSenderId:
     process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID ||
-    "950504932266",
+    "967489028279",
   appId:
     process.env.NEXT_PUBLIC_FIREBASE_APP_ID ||
-    "1:950504932266:web:7e4a4b05eee3d48b1c61d3",
+    "1:967489028279:web:ddfd529522a778cc0bcd32",
 };
 
 const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);

@@ -1021,12 +1021,58 @@ export default function ApplicationForm() {
 
   const executeAutomatedSubmission = async (payload) => {
     try {
-      await addDoc(collection(db, "applications"), payload);
+      const cleanEmail = payload.email.trim().toLowerCase();
+      const amountPaidNGN = Math.round(
+        payload.amountPaidNowUSD * USD_TO_NGN_RATE
+      );
+
+      // 1. Automatically create Firebase user & password using the applicant's email,
+      //    save records in Firestore, and email credentials to the applicant.
+      const accountRes = await fetch("/api/complete-application", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          applicationId: payload.applicationId,
+          paymentReference: payload.paymentRef,
+          email: cleanEmail,
+          fullName: payload.fullName,
+          phone: payload.phone,
+          passportNumber: payload.passportNumber,
+          serviceType: "work-visa",
+          amountPaid: amountPaidNGN,
+          extraDetails: {
+            destination: payload.destination,
+            selectedJob: payload.selectedJob,
+            visaAndTravelTimeline: payload.visaAndTravelTimeline,
+            totalPackageAmountUSD: payload.totalPackageAmountUSD,
+            amountPaidNowUSD: payload.amountPaidNowUSD,
+            remainingBalanceAfterWorkStartsUSD:
+              payload.remainingBalanceAfterWorkStartsUSD,
+          },
+        }),
+      });
+
+      const accountData = await accountRes.json();
+      if (!accountRes.ok) {
+        throw new Error(
+          accountData.error ||
+            "Payment succeeded, but automatic account creation or email dispatch failed."
+        );
+      }
+
+      // 2. Also save full application + uploaded document metadata in Firestore
+      await addDoc(collection(db, "applications"), {
+        ...payload,
+        email: cleanEmail,
+        uid: accountData.uid || "",
+        serviceType: "work-visa",
+        credentialsSent: true,
+      });
 
       setReceiptData({
         applicationId: payload.applicationId,
         fullName: payload.fullName,
-        email: payload.email,
+        email: cleanEmail,
         phone: payload.phone,
         destination: payload.destination,
         job: payload.selectedJob,
@@ -1038,18 +1084,18 @@ export default function ApplicationForm() {
         amountPaidNowUSD: payload.amountPaidNowUSD,
         remainingBalanceUSD: payload.remainingBalanceAfterWorkStartsUSD,
         uploadedDocuments: payload.uploadedDocuments,
+        credentialsSent: true,
       });
 
       setShowReceiptModal(true);
-      alert("Application processed and locked in registry successfully!");
     } catch (error) {
       console.error(
-        "Database connection fault during transactional log:",
-        error,
+        "Error during automated submission / account provisioning:",
+        error
       );
       alert(
-        "Critical write error encountered post-payment. Contact technical support with Ref: " +
-          payload.paymentRef,
+        error.message ||
+          "Payment succeeded, but there was an issue completing account creation. Please contact support with your payment reference."
       );
     } finally {
       setSubmitting(false);

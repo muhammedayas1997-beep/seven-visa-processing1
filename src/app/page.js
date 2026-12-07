@@ -88,7 +88,7 @@ const LEGAL_AND_ABOUT_CONTENT = {
     paragraphs: [
       "We operate a structured international mobility, overseas work placement, First Degree and Master's scholarship guidance, visit visa processing, and flight booking platform built to connect applicants with clear procedures and transparent milestones.",
       "For work visa and job placement applicants, our system uses a clear 25% direct upfront payment, a 100% job placement guarantee, an Offer Letter issued by our company upon hiring, direct connection with the actual hiring company after arrival in the destination country, and safe custody of the applicant's International Passport upon arrival until the remaining 75% balance is paid in full.",
-      "Office Address: 5763 Dundas St W #325, Etobicoke, ON M9B 1B9, Canada • WhatsApp: +1 (236) 705-5958 • Sample Email (Update Anytime): contact@example-mobility.com.",
+      "Office Address: 5763 Dundas St W #325, Etobicoke, ON M9B 1B9, Canada • WhatsApp: +1 (236) 705-5958 • Sample Email (Update Anytime): contact@sevenvisaprocessing.com.",
     ],
   },
   terms: {
@@ -106,7 +106,7 @@ const LEGAL_AND_ABOUT_CONTENT = {
     paragraphs: [
       "1. Information We Collect: We collect contact details, passport and application records, academic or employment details, payment references, and portal credentials strictly to process visa, scholarship, travel, or flight requests and provide case updates.",
       "2. How Information Is Used & Shared: Applicant information is used to prepare and track applications, issue portal access, coordinate employer or institution placement where applicable, and maintain audit records. We do not sell personal data to unauthorized third parties.",
-      "3. Data Security & Inquiries: We apply technical and administrative safeguards to protect submitted records. For privacy requests or updates, contact us via WhatsApp at +1 (236) 705-5958 or email at contact@example-mobility.com.",
+      "3. Data Security & Inquiries: We apply technical and administrative safeguards to protect submitted records. For privacy requests or updates, contact us via WhatsApp at +1 (236) 705-5958 or email at contact@sevenvisaprocessing.com.",
     ],
   },
 };
@@ -1492,10 +1492,10 @@ export default function Home() {
             <p className="text-slate-300">
               Email (Sample — Update Anytime):{" "}
               <a
-                href="mailto:contact@example-mobility.com"
+                href="mailto:contact@sevenvisaprocessing.com"
                 className="text-amber-300 font-bold hover:underline"
               >
-                contact@example-mobility.com
+                contact@sevenvisaprocessing.com
               </a>
             </p>
           </div>
