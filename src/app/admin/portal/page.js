@@ -37,7 +37,7 @@ const PROOF_TYPES = [
 
 const SIDEBAR_ITEMS = [
   { id: "dashboard", label: "Applicants & Revenue", badge: null },
-  { id: "musashi-umrah", label: "Musashi Ramadan Visa", badge: "musashi" },
+  { id: "UMRAH-umrah", label: "Umrah Visa Visa", badge: "UMRAH" },
   { id: "create-user", label: "Create User", badge: "+ New" },
   { id: "users", label: "All Users", badge: "users" },
   { id: "gallery", label: "Proof Gallery", badge: "gallery" },
@@ -89,15 +89,15 @@ export default function AdminPortalCommandPage() {
   const [adminEmail, setAdminEmail] = useState("");
 
   // Sidebar & Navigation State
-  const [activeSection, setActiveSection] = useState("dashboard"); // 'dashboard' | 'musashi-umrah' | 'create-user' | 'users' | 'gallery' | 'history'
+  const [activeSection, setActiveSection] = useState("dashboard"); // 'dashboard' | 'UMRAH-umrah' | 'create-user' | 'users' | 'gallery' | 'history'
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   // Dashboard Data State
   const [accounts, setAccounts] = useState([]);
-  const [musashiVisas, setMusashiVisas] = useState([]);
-  const [musashiSearchTerm, setMusashiSearchTerm] = useState("");
-  const [savingMusashiId, setSavingMusashiId] = useState(null);
-  const [deletingMusashiId, setDeletingMusashiId] = useState(null);
+  const [UMRAHVisas, setUMRAHVisas] = useState([]);
+  const [UMRAHSearchTerm, setUMRAHSearchTerm] = useState("");
+  const [savingUMRAHId, setSavingUMRAHId] = useState(null);
+  const [deletingUMRAHId, setDeletingUMRAHId] = useState(null);
   const [portalUsers, setPortalUsers] = useState([]);
   const [historyLogs, setHistoryLogs] = useState([]);
   const [galleryItems, setGalleryItems] = useState([]);
@@ -257,19 +257,19 @@ export default function AdminPortalCommandPage() {
         setSelectedId(list[0].id);
       }
 
-      // Fetch Musashi Ramadan Umrah Visas
+      // Fetch Umrah Visa Umrah Visas
       try {
-        const musashiSnap = await getDocs(
+        const UMRAHSnap = await getDocs(
           query(collection(db, "ramadan_umrah_visas"), orderBy("createdAt", "desc"))
         );
-        setMusashiVisas(
-          musashiSnap.docs.map((d) => ({ id: d.id, ...d.data() }))
+        setUMRAHVisas(
+          UMRAHSnap.docs.map((d) => ({ id: d.id, ...d.data() }))
         );
       } catch (musErr) {
-        console.warn("Musashi Ramadan visas query fallback:", musErr);
-        const fallbackMusashi = await getDocs(collection(db, "ramadan_umrah_visas"));
-        setMusashiVisas(
-          fallbackMusashi.docs.map((d) => ({ id: d.id, ...d.data() }))
+        console.warn("Umrah Visa visas query fallback:", musErr);
+        const fallbackUMRAH = await getDocs(collection(db, "ramadan_umrah_visas"));
+        setUMRAHVisas(
+          fallbackUMRAH.docs.map((d) => ({ id: d.id, ...d.data() }))
         );
       }
 
@@ -343,9 +343,9 @@ export default function AdminPortalCommandPage() {
     }
   }, [isAuthenticated]);
 
-  const handleUpdateMusashiStatus = async (item, nextStatus) => {
+  const handleUpdateUMRAHStatus = async (item, nextStatus) => {
     if (!item) return;
-    setSavingMusashiId(item.id);
+    setSavingUMRAHId(item.id);
     setFeedback("");
 
     try {
@@ -354,62 +354,62 @@ export default function AdminPortalCommandPage() {
         updatedAt: serverTimestamp(),
       });
 
-      setMusashiVisas((prev) =>
+      setUMRAHVisas((prev) =>
         prev.map((m) => (m.id === item.id ? { ...m, status: nextStatus } : m))
       );
 
       await recordHistory({
-        actionType: "UPDATE_MUSASHI_RAMADAN_VISA",
+        actionType: "UPDATE_UMRAH_RAMADAN_VISA",
         applicationId: item.referenceId || item.id,
         applicantName: item.applicant?.fullName || "Applicant",
-        category: "musashi-umrah",
-        details: `Musashi Ramadan visa status updated to "${nextStatus}".`,
+        category: "UMRAH-umrah",
+        details: `Umrah Visa visa status updated to "${nextStatus}".`,
       });
 
       setFeedback(
-        `Updated Musashi Ramadan Visa ${item.referenceId || item.id} to ${nextStatus}.`
+        `Updated Umrah Visa Visa ${item.referenceId || item.id} to ${nextStatus}.`
       );
     } catch (err) {
-      console.error("Error updating Musashi visa status:", err);
-      setFeedback("Unable to update Musashi visa record.");
+      console.error("Error updating UMRAH visa status:", err);
+      setFeedback("Unable to update UMRAH visa record.");
     } finally {
-      setSavingMusashiId(null);
+      setSavingUMRAHId(null);
     }
   };
 
-  const handleDeleteMusashiVisa = async (item) => {
+  const handleDeleteUMRAHVisa = async (item) => {
     if (!item) return;
     const confirmed =
       typeof window !== "undefined"
         ? window.confirm(
-            `Delete Musashi Ramadan visa record ${item.referenceId || item.id}?`
+            `Delete Umrah Visa visa record ${item.referenceId || item.id}?`
           )
         : true;
     if (!confirmed) return;
 
-    setDeletingMusashiId(item.id);
+    setDeletingUMRAHId(item.id);
     setFeedback("");
 
     try {
       await deleteDoc(doc(db, "ramadan_umrah_visas", item.id));
-      setMusashiVisas((prev) => prev.filter((m) => m.id !== item.id));
+      setUMRAHVisas((prev) => prev.filter((m) => m.id !== item.id));
 
       await recordHistory({
-        actionType: "DELETE_MUSASHI_RAMADAN_VISA",
+        actionType: "DELETE_UMRAH_RAMADAN_VISA",
         applicationId: item.referenceId || item.id,
         applicantName: item.applicant?.fullName || "Applicant",
-        category: "musashi-umrah",
-        details: `Deleted Musashi Ramadan visa application ${item.referenceId || item.id}.`,
+        category: "UMRAH-umrah",
+        details: `Deleted Umrah Visa visa application ${item.referenceId || item.id}.`,
       });
 
       setFeedback(
-        `Deleted Musashi Ramadan visa record ${item.referenceId || item.id}.`
+        `Deleted Umrah Visa visa record ${item.referenceId || item.id}.`
       );
     } catch (err) {
-      console.error("Error deleting Musashi visa record:", err);
-      setFeedback("Unable to delete Musashi visa record.");
+      console.error("Error deleting UMRAH visa record:", err);
+      setFeedback("Unable to delete UMRAH visa record.");
     } finally {
-      setDeletingMusashiId(null);
+      setDeletingUMRAHId(null);
     }
   };
 
@@ -742,24 +742,24 @@ export default function AdminPortalCommandPage() {
     };
   }, [accounts]);
 
-  const filteredMusashiVisas = useMemo(() => {
-    const needle = musashiSearchTerm.trim().toLowerCase();
-    if (!needle) return musashiVisas;
-    return musashiVisas.filter(
+  const filteredUMRAHVisas = useMemo(() => {
+    const needle = UMRAHSearchTerm.trim().toLowerCase();
+    if (!needle) return UMRAHVisas;
+    return UMRAHVisas.filter(
       (m) =>
         (m.referenceId || "").toLowerCase().includes(needle) ||
         (m.applicant?.fullName || "").toLowerCase().includes(needle) ||
         (m.applicant?.passportNumber || "").toLowerCase().includes(needle) ||
         (m.tierTitle || "").toLowerCase().includes(needle)
     );
-  }, [musashiVisas, musashiSearchTerm]);
+  }, [UMRAHVisas, UMRAHSearchTerm]);
 
-  const musashiTotalNgn = useMemo(() => {
-    return musashiVisas.reduce(
+  const UMRAHTotalNgn = useMemo(() => {
+    return UMRAHVisas.reduce(
       (sum, item) => sum + (Number(item.payableAmountNgn) || 0),
       0
     );
-  }, [musashiVisas]);
+  }, [UMRAHVisas]);
 
   const filteredAccounts = useMemo(() => {
     return accounts.filter((acc) => {
@@ -973,7 +973,7 @@ export default function AdminPortalCommandPage() {
   const activeDraft = selectedAccount ? drafts[selectedAccount.id] || {} : {};
 
   const getBadgeValue = (badgeKey) => {
-    if (badgeKey === "musashi") return musashiVisas.length;
+    if (badgeKey === "UMRAH") return UMRAHVisas.length;
     if (badgeKey === "users") return portalUsers.length;
     if (badgeKey === "gallery") return galleryItems.length;
     if (badgeKey === "logs") return historyLogs.length;
@@ -1098,8 +1098,8 @@ export default function AdminPortalCommandPage() {
               <h1 className="text-xl sm:text-2xl font-black text-[#062148] uppercase italic tracking-tight">
                 {activeSection === "dashboard" &&
                   "Admin Command & Revenue Center"}
-                {activeSection === "musashi-umrah" &&
-                  `Musashi Ramadan Umrah Visa Desk (${musashiVisas.length})`}
+                {activeSection === "UMRAH-umrah" &&
+                  `Umrah Visa Umrah Visa Desk (${UMRAHVisas.length})`}
                 {activeSection === "create-user" && "Create Portal User"}
                 {activeSection === "users" &&
                   `Registered Portal Users (${portalUsers.length})`}
@@ -1140,16 +1140,16 @@ export default function AdminPortalCommandPage() {
             </div>
           )}
 
-          {/* MUSASHI RAMADAN UMRAH VISA SECTION FOR ADMIN */}
-          {activeSection === "musashi-umrah" && (
+          {/* Umrah Visa UMRAH VISA SECTION FOR ADMIN */}
+          {activeSection === "UMRAH-umrah" && (
             <div className="space-y-6">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="bg-[#062148] text-white rounded-[24px] p-5 shadow">
                   <span className="text-[10px] font-mono uppercase text-amber-300 block">
-                    Musashi Ramadan Applications
+                    Umrah Visa Applications
                   </span>
                   <div className="text-2xl font-black mt-1">
-                    {musashiVisas.length}
+                    {UMRAHVisas.length}
                   </div>
                 </div>
                 <div className="bg-white rounded-[24px] p-5 shadow border border-slate-200">
@@ -1157,7 +1157,7 @@ export default function AdminPortalCommandPage() {
                     Total Ramadan Visa Volume (NGN)
                   </span>
                   <div className="text-2xl font-black text-[#062148] mt-1">
-                    ₦{musashiTotalNgn.toLocaleString("en-NG")}
+                    ₦{UMRAHTotalNgn.toLocaleString("en-NG")}
                   </div>
                 </div>
                 <div className="bg-white rounded-[24px] p-5 shadow border border-slate-200">
@@ -1173,12 +1173,12 @@ export default function AdminPortalCommandPage() {
               <div className="bg-white rounded-[28px] p-6 shadow border border-slate-200 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <h2 className="text-base font-black text-[#062148] uppercase">
-                    Musashi Ramadan Visa Submissions (Firestore: ramadan_umrah_visas)
+                    Umrah Visa Visa Submissions (Firestore: ramadan_umrah_visas)
                   </h2>
                   <input
                     type="text"
-                    value={musashiSearchTerm}
-                    onChange={(e) => setMusashiSearchTerm(e.target.value)}
+                    value={UMRAHSearchTerm}
+                    onChange={(e) => setUMRAHSearchTerm(e.target.value)}
                     placeholder="Search Ref ID, Name, Passport, Tier..."
                     className="w-full sm:w-72 rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
                   />
@@ -1186,11 +1186,11 @@ export default function AdminPortalCommandPage() {
 
                 {loading ? (
                   <p className="text-xs text-slate-500 py-6 text-center">
-                    Loading Musashi Ramadan visa applications...
+                    Loading Umrah Visa visa applications...
                   </p>
-                ) : filteredMusashiVisas.length === 0 ? (
+                ) : filteredUMRAHVisas.length === 0 ? (
                   <p className="text-xs text-slate-500 py-6 text-center">
-                    No Musashi Ramadan visa records found yet.
+                    No Umrah Visa visa records found yet.
                   </p>
                 ) : (
                   <div className="overflow-x-auto">
@@ -1206,7 +1206,7 @@ export default function AdminPortalCommandPage() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
-                        {filteredMusashiVisas.map((item) => (
+                        {filteredUMRAHVisas.map((item) => (
                           <tr key={item.id} className="hover:bg-slate-50">
                             <td className="py-3 pr-3 font-mono font-bold text-[#062148]">
                               {item.referenceId || item.id}
@@ -1238,16 +1238,16 @@ export default function AdminPortalCommandPage() {
                             <td className="py-3 pr-3">
                               <select
                                 value={item.status || "Pending"}
-                                disabled={savingMusashiId === item.id}
+                                disabled={savingUMRAHId === item.id}
                                 onChange={(e) =>
-                                  handleUpdateMusashiStatus(item, e.target.value)
+                                  handleUpdateUMRAHStatus(item, e.target.value)
                                 }
                                 className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-bold bg-white"
                               >
                                 <option value="Pending">Pending</option>
                                 <option value="Processing">Processing</option>
                                 <option value="Approved">Approved</option>
-                                <option value="Paid — Musashi Ramadan Visa Processing Active">
+                                <option value="Paid — Umrah Visa Visa Processing Active">
                                   Paid / Active
                                 </option>
                               </select>
@@ -1255,11 +1255,11 @@ export default function AdminPortalCommandPage() {
                             <td className="py-3 text-right">
                               <button
                                 type="button"
-                                disabled={deletingMusashiId === item.id}
-                                onClick={() => handleDeleteMusashiVisa(item)}
+                                disabled={deletingUMRAHId === item.id}
+                                onClick={() => handleDeleteUMRAHVisa(item)}
                                 className="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 font-bold text-[11px] cursor-pointer"
                               >
-                                {deletingMusashiId === item.id
+                                {deletingUMRAHId === item.id
                                   ? "Deleting..."
                                   : "Delete"}
                               </button>

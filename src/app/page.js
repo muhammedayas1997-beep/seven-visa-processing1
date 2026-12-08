@@ -1,4 +1,4 @@
-Ôªø"use client";
+"use client";
 import React, { useState, useEffect, useRef } from "react";
 import { db } from "../lib/firebase";
 import {
@@ -91,16 +91,16 @@ const SUCCESS_METRICS = [
 const LEGAL_AND_ABOUT_CONTENT = {
   about: {
     badge: "ABOUT OUR ORGANIZATION",
-    title: "About Us ‚Äî Global Mobility, Scholarships & Travel Solutions",
+    title: "About Us ó Global Mobility, Scholarships & Travel Solutions",
     paragraphs: [
       "We operate a structured international mobility, overseas work placement, First Degree and Master's scholarship guidance, visit visa processing, and flight booking platform built to connect applicants with clear procedures and transparent milestones.",
       "For work visa and job placement applicants, our system uses a clear 25% direct upfront payment, a 100% job placement guarantee, an Offer Letter issued by our company upon hiring, direct connection with the actual hiring company after arrival in the destination country, and safe custody of the applicant's International Passport upon arrival until the remaining 75% balance is paid in full.",
-      "Office Address: 5763 Dundas St W #325, Etobicoke, ON M9B 1B9, Canada ‚Ä¢ WhatsApp: +1 (236) 705-5958 ‚Ä¢ Sample Email: info@sevenvisaprocessing.com.",
+      "Office Address: 5763 Dundas St W #325, Etobicoke, ON M9B 1B9, Canada ï WhatsApp: +1 (236) 705-5958 ï Sample Email: info@sevenvisaprocessing.com.",
     ],
   },
   terms: {
     badge: "TERMS & CONDITIONS",
-    title: "Terms & Conditions ‚Äî Service Rules, Payments & Handover Terms",
+    title: "Terms & Conditions ó Service Rules, Payments & Handover Terms",
     paragraphs: [
       "1. Work Visa & Job Placement Terms: Applicants pay 25% directly upfront with a 100% job placement guarantee. Our company issues the Offer Letter on the basis that our company has hired the applicant, and after arrival in the destination country, connects the applicant with the actual hiring company. Upon arrival in the destination country, our company holds the applicant's International Passport until the remaining 75% balance is fully paid, after which the International Passport is handed over.",
       "2. Accuracy, Eligibility & Compliance: All personal, passport, academic, health, criminal-record, and financial information submitted must be genuine and accurate. Any false declaration, forged document, or breach of immigration or labor laws may result in file cancellation or suspension.",
@@ -109,7 +109,7 @@ const LEGAL_AND_ABOUT_CONTENT = {
   },
   privacy: {
     badge: "PRIVACY POLICY",
-    title: "Privacy Policy ‚Äî Data Protection, Storage & Confidentiality",
+    title: "Privacy Policy ó Data Protection, Storage & Confidentiality",
     paragraphs: [
       "1. Information We Collect: We collect contact details, passport and application records, academic or employment details, payment references, and portal credentials strictly to process visa, scholarship, travel, or flight requests and provide case updates.",
       "2. How Information Is Used & Shared: Applicant information is used to prepare and track applications, issue portal access, coordinate employer or institution placement where applicable, and maintain audit records. We do not sell personal data to unauthorized third parties.",
@@ -118,51 +118,51 @@ const LEGAL_AND_ABOUT_CONTENT = {
   },
 };
 
-const RAMADAN_MUSASHI_TIERS = [
+const RAMADAN_TIERS = [
   {
-    id: "musashi-ramadan-standard",
-    tierLabel: "TIER 01 ‚Ä¢ STANDARD",
-    title: "Musashi Ramadan Standard Visa",
+    id: "UMRAH-ramadan-standard",
+    tierLabel: "TIER 01 ï STANDARD",
+    title: " Ramadan Standard Visa",
     marketPriceNgn: 500000,
     discountPercent: 10,
-    processingTime: "3‚Äì5 Working Days",
+    processingTime: "3ñ5 Working Days",
     minApplicants: 1,
     note: "Ramadan Umrah Visa processing only (No flight ticket)",
   },
   {
-    id: "musashi-ramadan-express",
-    tierLabel: "TIER 02 ‚Ä¢ EXPRESS",
-    title: "Musashi Ramadan Express Visa",
+    id: "UMRAH-ramadan-express",
+    tierLabel: "TIER 02 ï EXPRESS",
+    title: "Umrah Visa Express Visa",
     marketPriceNgn: 580000,
     discountPercent: 12,
-    processingTime: "24‚Äì72 Hours (Priority)",
+    processingTime: "24ñ72 Hours (Priority)",
     minApplicants: 1,
     note: "Priority Ramadan Umrah Visa processing only (No flight ticket)",
   },
   {
-    id: "musashi-ramadan-family",
-    tierLabel: "TIER 03 ‚Ä¢ FAMILY (2‚Äì4)",
-    title: "Musashi Ramadan Family Visa",
+    id: "UMRAH-ramadan-family",
+    tierLabel: "TIER 03 ï FAMILY (2ñ4)",
+    title: "Umrah Visa Family Visa",
     marketPriceNgn: 490000,
     discountPercent: 14,
-    processingTime: "2‚Äì4 Working Days",
+    processingTime: "2ñ4 Working Days",
     minApplicants: 2,
-    note: "Per-applicant Ramadan Visa rate for 2‚Äì4 travelers (Visa only)",
+    note: "Per-applicant Ramadan Visa rate for 2ñ4 travelers (Visa only)",
   },
   {
-    id: "musashi-ramadan-group",
-    tierLabel: "TIER 04 ‚Ä¢ GROUP (5+)",
-    title: "Musashi Ramadan Group Visa",
+    id: "UMRAH-ramadan-group",
+    tierLabel: "TIER 04 ï GROUP (5+)",
+    title: "Umrah Visa Group Visa",
     marketPriceNgn: 480000,
     discountPercent: 15,
-    processingTime: "2‚Äì4 Working Days",
+    processingTime: "2ñ4 Working Days",
     minApplicants: 5,
     note: "Per-applicant Ramadan Visa batch rate for 5+ travelers (Visa only)",
   },
 ];
 
 function formatNgn(amount) {
-  return `‚Ç¶${Number(amount || 0).toLocaleString("en-NG")}`;
+  return `?${Number(amount || 0).toLocaleString("en-NG")}`;
 }
 
 function getDiscountedUnitPrice(marketPrice, discountPercent) {
@@ -173,13 +173,13 @@ function getDiscountedUnitPrice(marketPrice, discountPercent) {
 
 const OVERVIEW_CARDS = [
   {
-    id: "musashi-ramadan-visa",
-    badge: "MUSASHI ‚Ä¢ RAMADAN VISA ONLY",
-    title: "MUSASHI RAMADAN UMRAH VISA",
+    id: "UMRAH-ramadan-visa",
+    badge: "UMRAH ï RAMADAN VISA ONLY",
+    title: "Umrah Visa UMRAH VISA",
     summary:
-      "Structured multi-tier Ramadan Umrah Visa processing (Visa only, no flight ticket), 10%‚Äì15% discount, direct database submission, and instant Print Receipt.",
-    ctaLabel: "OPEN MUSASHI RAMADAN PORTAL ‚Üí",
-    targetTab: "musashi-umrah",
+      "Structured multi-tier Ramadan Umrah Visa processing (Visa only, no flight ticket), 10%ñ15% discount, direct database submission, and instant Print Receipt.",
+    ctaLabel: "OPEN Umrah Visa PORTAL ?",
+    targetTab: "UMRAH-umrah",
     theme: {
       cardClass:
         "bg-[#062148] text-white border-2 border-[#b48629] hover:border-amber-300",
@@ -192,12 +192,12 @@ const OVERVIEW_CARDS = [
       ctaBtnClass: "bg-[#b48629] hover:bg-white text-[#062148]",
     },
     rulesTitle:
-      "Musashi Ramadan Umrah Visa ‚Äî Full Rules, Multi-Tier Structure (Visa Only), Database & Receipt",
+      "Umrah Visa Umrah Visa ó Full Rules, Multi-Tier Structure (Visa Only), Database & Receipt",
     sections: [
       {
-        heading: "1. Ramadan Umrah Visa Only (Visa Only ‚Äî No Flight Ticket)",
+        heading: "1. Ramadan Umrah Visa Only (Visa Only ó No Flight Ticket)",
         points: [
-          "This Musashi track covers Ramadan Umrah Visa processing only ‚Äî flight tickets and hotel bookings are not included.",
+          "This UMRAH track covers Ramadan Umrah Visa processing only ó flight tickets and hotel bookings are not included.",
           "Available in structured tiers (Standard 10% OFF, Express 12% OFF, Family 14% OFF, and Group 15% OFF) with clear strikethrough market pricing and discounted rates.",
         ],
       },
@@ -216,7 +216,7 @@ const OVERVIEW_CARDS = [
     title: "WORK VISA & JOB PLACEMENT",
     summary:
       "Overseas job placement, work visa processing, 25% direct payment, 100% job guarantee, and structured passport & employer handover terms.",
-    ctaLabel: "WORK VISA FORM ‚Üí",
+    ctaLabel: "WORK VISA FORM ?",
     targetTab: "fresh-apply",
     theme: {
       cardClass:
@@ -231,13 +231,13 @@ const OVERVIEW_CARDS = [
         "bg-[#062148] hover:bg-[#b48629] hover:text-[#062148] text-white",
     },
     rulesTitle:
-      "Work Visa & Job Placement ‚Äî Full Rules, Conditions, 25% Direct Payment, 100% Guarantee & Process",
+      "Work Visa & Job Placement ó Full Rules, Conditions, 25% Direct Payment, 100% Guarantee & Process",
     sections: [
       {
         heading: "1. 25% Direct Payment & 100% Job Placement Guarantee",
         points: [
           "Under our work visa and job placement system, the applicant pays 25% directly upfront without any ambiguity or hidden split.",
-          "We provide a 100% job placement guarantee ‚Äî our company directly places the applicant into a role with zero doubt or uncertainty.",
+          "We provide a 100% job placement guarantee ó our company directly places the applicant into a role with zero doubt or uncertainty.",
         ],
       },
       {
@@ -272,7 +272,7 @@ const OVERVIEW_CARDS = [
     title: "FIRST DEGREE & MASTER'S",
     summary:
       "Scholarship universities for First Degree and Master's, country & school processing fees, instant receipt, and refund.",
-    ctaLabel: "OPEN SCHOLARSHIPS ‚Üí",
+    ctaLabel: "OPEN SCHOLARSHIPS ?",
     targetTab: "study-visa",
     theme: {
       cardClass:
@@ -286,7 +286,7 @@ const OVERVIEW_CARDS = [
       ctaBtnClass: "bg-[#b48629] hover:bg-white text-[#062148]",
     },
     rulesTitle:
-      "First Degree & Master's Scholarships ‚Äî Full Rules, Conditions, Tuition & Admission Terms",
+      "First Degree & Master's Scholarships ó Full Rules, Conditions, Tuition & Admission Terms",
     sections: [
       {
         heading:
@@ -318,7 +318,7 @@ const OVERVIEW_CARDS = [
     title: "VISIT & TOURIST VISAS",
     summary:
       "Structured visit and tourist visa filing, supporting document verification, and travel guidance for international visitors.",
-    ctaLabel: "VISIT VISA FORM ‚Üí",
+    ctaLabel: "VISIT VISA FORM ?",
     targetTab: "visit-visa",
     theme: {
       cardClass:
@@ -333,12 +333,12 @@ const OVERVIEW_CARDS = [
         "bg-[#062148] hover:bg-[#b48629] hover:text-[#062148] text-white",
     },
     rulesTitle:
-      "Visit & Tourist Visas ‚Äî Full Rules, Conditions, Genuine Purpose & Entry Terms",
+      "Visit & Tourist Visas ó Full Rules, Conditions, Genuine Purpose & Entry Terms",
     sections: [
       {
         heading: "1. Temporary Visit Purpose & Return Compliance",
         points: [
-          "Visit and tourist visas are strictly for temporary travel such as tourism, family or friend visits, short business meetings, or events ‚Äî not permanent residence or unauthorized employment.",
+          "Visit and tourist visas are strictly for temporary travel such as tourism, family or friend visits, short business meetings, or events ó not permanent residence or unauthorized employment.",
           "Applicants must demonstrate a genuine purpose of travel and clear intent and ties to return home before the permitted stay expires.",
         ],
       },
@@ -363,7 +363,7 @@ const OVERVIEW_CARDS = [
     title: "FLIGHT BOOKING & TICKETS",
     summary:
       "Low-fare worldwide flight booking, departure schedules, airline packages, instant receipts, and refund support.",
-    ctaLabel: "BOOK FLIGHT ‚Üí",
+    ctaLabel: "BOOK FLIGHT ?",
     targetTab: "flight-booking",
     theme: {
       cardClass:
@@ -378,7 +378,7 @@ const OVERVIEW_CARDS = [
         "bg-[#b48629] hover:bg-[#062148] text-[#062148] hover:text-white",
     },
     rulesTitle:
-      "Flight Booking & Tickets ‚Äî Full Rules, Conditions, Passenger Name & Fare Rules",
+      "Flight Booking & Tickets ó Full Rules, Conditions, Passenger Name & Fare Rules",
     sections: [
       {
         heading: "1. Exact Passenger Name & Passport Matching",
@@ -443,8 +443,8 @@ const DEFAULT_GALLERY_PROOFS = [
   },
 ];
 
-function MusashiRamadanPortalModule() {
-  const [selectedTierId, setSelectedTierId] = useState("musashi-ramadan-express");
+function UMRAHRamadanPortalModule() {
+  const [selectedTierId, setSelectedTierId] = useState("UMRAH-ramadan-express");
   const [applicantCount, setApplicantCount] = useState(1);
   const [fullName, setFullName] = useState("");
   const [gender, setGender] = useState("Male");
@@ -463,8 +463,8 @@ function MusashiRamadanPortalModule() {
   const [receipt, setReceipt] = useState(null);
 
   const activeTier =
-    RAMADAN_MUSASHI_TIERS.find((t) => t.id === selectedTierId) ||
-    RAMADAN_MUSASHI_TIERS[0];
+    RAMADAN_UMRAH_TIERS.find((t) => t.id === selectedTierId) ||
+    RAMADAN_UMRAH_TIERS[0];
 
   const effectiveCount = Math.max(
     activeTier.minApplicants,
@@ -493,7 +493,7 @@ function MusashiRamadanPortalModule() {
     const refId = `MUS-RMZ-${Math.floor(100000 + Math.random() * 900000)}`;
     const payload = {
       referenceId: refId,
-      desk: "Musashi Ramadan Umrah Visa Desk",
+      desk: "Umrah Visa Umrah Visa Desk",
       serviceType: "Ramadan Umrah Visa Processing Only (No Flight Ticket)",
       tierId: activeTier.id,
       tierTitle: activeTier.title,
@@ -513,7 +513,7 @@ function MusashiRamadanPortalModule() {
       },
       ramadanWindow,
       meningitisReady,
-      status: "Submitted to Database ‚Äî Awaiting Payment",
+      status: "Submitted to Database ó Awaiting Payment",
       createdAt: serverTimestamp(),
     };
 
@@ -548,7 +548,7 @@ function MusashiRamadanPortalModule() {
       paymentMethod,
       paymentReference: finalPayRef,
       paymentStatus: "PAID & VERIFIED",
-      status: "Paid ‚Äî Musashi Ramadan Visa Processing Active",
+      status: "Paid ó Umrah Visa Visa Processing Active",
       paidAtDisplay: new Date().toLocaleString("en-NG"),
     };
 
@@ -575,19 +575,19 @@ function MusashiRamadanPortalModule() {
     <div className="space-y-6">
       <div className="bg-[#062148] text-white p-5 rounded-2xl border-l-4 border-[#b48629]">
         <div className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
-          MUSASHI ‚Ä¢ RAMADAN UMRAH VISA PORTAL (VISA ONLY ‚Äî NO FLIGHT TICKET)
+          UMRAH ï RAMADAN UMRAH VISA PORTAL (VISA ONLY ó NO FLIGHT TICKET)
         </div>
         <h3 className="text-xl font-black mt-1">
-          Musashi Ramadan Umrah Visa Application &amp; Receipt Desk
+          Umrah Visa Umrah Visa Application &amp; Receipt Desk
         </h3>
         <p className="text-xs text-slate-300 mt-1">
-          Select your Ramadan Visa tier (10%‚Äì15% OFF), complete passport details, submit directly to the database (<code>ramadan_umrah_visas</code>), complete payment, and <strong>Print Receipt</strong>.
+          Select your Ramadan Visa tier (10%ñ15% OFF), complete passport details, submit directly to the database (<code>ramadan_umrah_visas</code>), complete payment, and <strong>Print Receipt</strong>.
         </p>
       </div>
 
       {/* Tier Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {RAMADAN_MUSASHI_TIERS.map((tier) => {
+        {RAMADAN_UMRAH_TIERS.map((tier) => {
           const discountedUnit = getDiscountedUnitPrice(
             tier.marketPriceNgn,
             tier.discountPercent
@@ -624,7 +624,7 @@ function MusashiRamadanPortalModule() {
                 <span className="text-[11px] text-slate-500">/ visa</span>
               </div>
               <div className="text-[11px] text-slate-600 mt-1">
-                Processing: <strong>{tier.processingTime}</strong> ‚Ä¢ Min:{" "}
+                Processing: <strong>{tier.processingTime}</strong> ï Min:{" "}
                 <strong>{tier.minApplicants}</strong>
               </div>
             </div>
@@ -758,7 +758,7 @@ function MusashiRamadanPortalModule() {
                 onChange={(e) => setMeningitisReady(e.target.value)}
                 className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white"
               >
-                <option value="Yes">Yes ‚Äî Certificate Ready</option>
+                <option value="Yes">Yes ó Certificate Ready</option>
                 <option value="In Progress">In Progress</option>
               </select>
             </div>
@@ -841,10 +841,10 @@ function MusashiRamadanPortalModule() {
           <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
             <div>
               <span className="text-xs font-mono font-bold text-emerald-700">
-                SAVED IN DATABASE ‚Ä¢ REF: {savedApp.referenceId}
+                SAVED IN DATABASE ï REF: {savedApp.referenceId}
               </span>
               <h4 className="text-lg font-black text-[#062148]">
-                {savedApp.applicant?.fullName} ‚Äî {savedApp.tierTitle}
+                {savedApp.applicant?.fullName} ó {savedApp.tierTitle}
               </h4>
             </div>
             <button
@@ -924,10 +924,10 @@ function MusashiRamadanPortalModule() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <div className="text-[10px] font-mono uppercase font-black text-[#b48629]">
-                    OFFICIAL PAYMENT RECEIPT ‚Ä¢ {receipt.receiptNumber}
+                    OFFICIAL PAYMENT RECEIPT ï {receipt.receiptNumber}
                   </div>
                   <div className="text-base font-black text-[#062148]">
-                    {formatNgn(receipt.payableAmountNgn)} ‚Äî {receipt.paymentStatus}
+                    {formatNgn(receipt.payableAmountNgn)} ó {receipt.paymentStatus}
                   </div>
                 </div>
                 <button
@@ -1045,7 +1045,7 @@ export default function HomePage() {
         <div className="relative max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20">
           <div className="max-w-3xl space-y-5">
             <span className="inline-block px-3.5 py-1 rounded-full bg-[#b48629]/20 border border-[#b48629] text-amber-300 text-xs font-extrabold uppercase tracking-wider">
-              Global Mobility ‚Ä¢ Work Visas ‚Ä¢ Scholarships ‚Ä¢ Visit Visas ‚Ä¢ Flights
+              Global Mobility ï Work Visas ï Scholarships ï Visit Visas ï Flights
             </span>
             <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-tight">
               Structured Overseas Placement, Scholarships &amp; Travel Portal
@@ -1059,7 +1059,7 @@ export default function HomePage() {
                 onClick={() => navigateToPortalTab("fresh-apply")}
                 className="px-6 py-3.5 rounded-xl bg-[#b48629] hover:bg-white text-[#062148] font-black text-xs sm:text-sm uppercase tracking-wider transition cursor-pointer"
               >
-                Start Work Visa Application ‚Üí
+                Start Work Visa Application ?
               </button>
               <button
                 type="button"
@@ -1106,8 +1106,8 @@ export default function HomePage() {
                     className={`w-full py-2 px-3 rounded-xl text-[11px] font-bold transition cursor-pointer ${card.theme.toggleBtnClass}`}
                   >
                     {isExpanded
-                      ? "Hide Full Rules & Conditions ‚ñ≤"
-                      : "View Full Rules & Conditions ‚ñº"}
+                      ? "Hide Full Rules & Conditions ?"
+                      : "View Full Rules & Conditions ?"}
                   </button>
 
                   {isExpanded && (
@@ -1182,7 +1182,7 @@ export default function HomePage() {
               { id: "fresh-apply", label: "Work Visa Application" },
               { id: "study-visa", label: "Scholarship & Study" },
               { id: "visit-visa", label: "Visit Visa" },
-              { id: "musashi-umrah", label: "Musashi Ramadan Visa" },
+              { id: "UMRAH-umrah", label: "Umrah Visa Visa" },
               { id: "flight-booking", label: "Flight Booking" },
               { id: "additional-payment", label: "Additional / Balance Payment" },
             ].map((tab) => (
@@ -1204,7 +1204,7 @@ export default function HomePage() {
           {activeTab === "fresh-apply" && <ApplicationForm />}
           {activeTab === "study-visa" && <StudyVisaForm />}
           {activeTab === "visit-visa" && <VisitVisaForm />}
-          {activeTab === "musashi-umrah" && <MusashiRamadanPortalModule />}
+          {activeTab === "UMRAH-umrah" && <UMRAHRamadanPortalModule />}
           {activeTab === "flight-booking" && <FlightBookingForm />}
           {activeTab === "additional-payment" && <AdditionalPaymentForm />}
         </div>
@@ -1284,14 +1284,14 @@ export default function HomePage() {
               onClick={() => nudgeScroll(-320)}
               className="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-200 cursor-pointer"
             >
-              ‚Üê
+              ?
             </button>
             <button
               type="button"
               onClick={() => nudgeScroll(320)}
               className="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-200 cursor-pointer"
             >
-              ‚Üí
+              ?
             </button>
           </div>
         </div>
@@ -1314,7 +1314,7 @@ export default function HomePage() {
               />
               <div className="p-4 space-y-1">
                 <div className="text-[10px] font-black uppercase text-[#b48629]">
-                  {item.proofType} ‚Ä¢ {item.country}
+                  {item.proofType} ï {item.country}
                 </div>
                 <div className="font-bold text-sm text-[#062148]">
                   {item.title}
@@ -1339,7 +1339,7 @@ export default function HomePage() {
               Seven Visa Processing &amp; Global Mobility
             </div>
             <div className="text-slate-400 mt-0.5">
-              5763 Dundas St W #325, Etobicoke, ON M9B 1B9, Canada ‚Ä¢ +1 (236) 705-5958
+              5763 Dundas St W #325, Etobicoke, ON M9B 1B9, Canada ï +1 (236) 705-5958
             </div>
           </div>
 
@@ -1387,7 +1387,7 @@ export default function HomePage() {
                 onClick={() => setLegalModal(null)}
                 className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-black cursor-pointer"
               >
-                Close ‚úï
+                Close ?
               </button>
             </div>
 
