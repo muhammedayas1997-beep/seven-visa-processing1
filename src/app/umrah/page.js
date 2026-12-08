@@ -118,6 +118,9 @@ const LEGAL_AND_ABOUT_CONTENT = {
   },
 };
 
+const FIXED_CHECKOUT_PRICE_USD = 350;
+const DEFAULT_USD_TO_NGN_RATE = 1600;
+
 const NORMAL_UMRAH_VISA_TIERS = [
   {
     id: "umrah-standard",
@@ -245,7 +248,7 @@ function getDiscountedUsdUnitPrice(marketPriceUsd, discountPercent) {
 }
 
 function convertUsdToNgn(usdAmount, rate) {
-  const safeRate = Number(rate) > 0 ? Number(rate) : 1600;
+  const safeRate = Number(rate) > 0 ? Number(rate) : DEFAULT_USD_TO_NGN_RATE;
   return Math.round(Number(usdAmount || 0) * safeRate);
 }
 
@@ -288,15 +291,14 @@ function createReceiptDownloadText(rcp) {
     `Paid Date/Time : ${rcp.paidAtDisplay}`,
     "----------------------------------------------------------",
     `Package Mode   : ${rcp.packageMode}`,
-    `Package Tier   : ${rcp.tierTitle} (${rcp.discountPercent}% OFF)`,
+    `Selected Tier  : ${rcp.tierTitle} (${rcp.discountPercent}% OFF Tier Display)`,
     `Service Type   : ${rcp.serviceType}`,
     `Applicants     : ${rcp.applicantsCount}`,
     `Travel Window  : ${rcp.travelWindow}`,
-    `Market (USD)   : ${formatUsd(rcp.marketTotalUsd)}`,
-    `Discount (USD) : ${formatUsd(rcp.discountSavedUsd)}`,
-    `Payable (USD)  : ${formatUsd(rcp.payableAmountUsd)}`,
-    `FX Rate Used   : ₦${Number(rcp.usdToNgnRate || 1600).toLocaleString("en-NG")} / $1`,
-    `Amount Paid    : ${formatNgn(rcp.payableAmountNgn)}`,
+    `Tier Display   : ${formatUsd(rcp.tierDisplayUsd)} (${formatNgn(rcp.tierDisplayNgn)})`,
+    `Fixed Checkout : ${formatUsd(rcp.payableAmountUsd)}`,
+    `FX Rate Used   : ₦${Number(rcp.usdToNgnRate || DEFAULT_USD_TO_NGN_RATE).toLocaleString("en-NG")} / $1`,
+    `Fixed Paid NGN : ${formatNgn(rcp.payableAmountNgn)}`,
     "----------------------------------------------------------",
     `Full Name      : ${rcp.applicant?.fullName || ""}`,
     `Gender         : ${rcp.applicant?.gender || ""}`,
@@ -314,7 +316,7 @@ function UmrahVisaFileDesk() {
   const [packageMode, setPackageMode] = useState("Normal Umrah");
   const [selectedTierId, setSelectedTierId] = useState("umrah-express");
   const [applicantCount, setApplicantCount] = useState(1);
-  const [usdToNgnRate, setUsdToNgnRate] = useState(1600);
+  const [usdToNgnRate, setUsdToNgnRate] = useState(DEFAULT_USD_TO_NGN_RATE);
   const [fullName, setFullName] = useState("");
   const [gender, setGender] = useState("Male");
   const [nationality, setNationality] = useState("Nigeria");
@@ -344,22 +346,21 @@ function UmrahVisaFileDesk() {
     activeTier.minApplicants,
     Number(applicantCount) || 1
   );
-  const activeRate = Number(usdToNgnRate) > 0 ? Number(usdToNgnRate) : 1600;
+  const activeRate =
+    Number(usdToNgnRate) > 0 ? Number(usdToNgnRate) : DEFAULT_USD_TO_NGN_RATE;
 
-  const unitDiscountedUsd = getDiscountedUsdUnitPrice(
+  // Dynamic per-tier display price (changes whenever a tier is selected)
+  const tierDiscountedUsd = getDiscountedUsdUnitPrice(
     activeTier.marketPriceUsd,
     activeTier.discountPercent
   );
-  const totalMarketUsd =
-    Math.round(activeTier.marketPriceUsd * effectiveCount * 100) / 100;
-  const totalPayableUsd =
-    Math.round(unitDiscountedUsd * effectiveCount * 100) / 100;
-  const totalSavedUsd =
-    Math.round((totalMarketUsd - totalPayableUsd) * 100) / 100;
+  const tierMarketUsd = activeTier.marketPriceUsd;
+  const tierDiscountedNgn = convertUsdToNgn(tierDiscountedUsd, activeRate);
+  const tierMarketNgn = convertUsdToNgn(tierMarketUsd, activeRate);
 
-  const totalMarketNgn = convertUsdToNgn(totalMarketUsd, activeRate);
-  const totalPayableNgn = convertUsdToNgn(totalPayableUsd, activeRate);
-  const totalSavedNgn = convertUsdToNgn(totalSavedUsd, activeRate);
+  // Single constant checkout price at payment/submission regardless of selected tier
+  const fixedCheckoutUsd = FIXED_CHECKOUT_PRICE_USD;
+  const fixedCheckoutNgn = convertUsdToNgn(fixedCheckoutUsd, activeRate);
 
   const handleSwitchMode = (mode) => {
     setPackageMode(mode);
@@ -402,13 +403,11 @@ function UmrahVisaFileDesk() {
       discountPercent: activeTier.discountPercent,
       applicantsCount: effectiveCount,
       currency: "USD",
-      marketTotalUsd: totalMarketUsd,
-      discountSavedUsd: totalSavedUsd,
-      payableAmountUsd: totalPayableUsd,
+      tierDisplayUsd: tierDiscountedUsd,
+      tierDisplayNgn: tierDiscountedNgn,
+      payableAmountUsd: fixedCheckoutUsd,
       usdToNgnRate: activeRate,
-      marketTotalNgn: totalMarketNgn,
-      discountSavedNgn: totalSavedNgn,
-      payableAmountNgn: totalPayableNgn,
+      payableAmountNgn: fixedCheckoutNgn,
       applicant: {
         fullName,
         gender,
@@ -563,17 +562,19 @@ function UmrahVisaFileDesk() {
     <div className="space-y-6">
       <div className="bg-[#062148] text-white p-5 rounded-2xl border-l-4 border-[#b48629]">
         <div className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
-          NORMAL &amp; RAMADAN UMRAH VISA FILE DESK (USD PRICED • AUTO CONVERTED TO NGN FOR PAYSTACK)
+          NORMAL &amp; RAMADAN UMRAH VISA FILE DESK (DYNAMIC TIER PRICE • SINGLE FIXED PAYMENT PRICE)
         </div>
         <h3 className="text-xl font-black mt-1">
           Normal &amp; Ramadan Umrah Visa Application, USD → NGN Converter &amp; Receipt Desk
         </h3>
         <p className="text-xs text-slate-300 mt-1">
-          Switch between <strong>Normal Umrah</strong> and{" "}
-          <strong>Ramadan Umrah</strong> packages. All rates are priced in{" "}
-          <strong>USD ($)</strong> and automatically converted to{" "}
-          <strong>Naira (₦)</strong> for <strong>Paystack</strong> checkout and
-          instant <strong>Receipt Download</strong>.
+          Selecting a package changes its displayed tier price in{" "}
+          <strong>USD ($)</strong> &amp; <strong>Naira (₦)</strong>, while the
+          payment amount at checkout stays one single fixed price (
+          <strong>
+            {formatUsd(fixedCheckoutUsd)} ≈ {formatNgn(fixedCheckoutNgn)}
+          </strong>
+          ) for <strong>Paystack</strong> and <strong>Receipt Download</strong>.
         </p>
       </div>
 
@@ -606,14 +607,14 @@ function UmrahVisaFileDesk() {
 
         <div className="flex flex-wrap items-center justify-between lg:justify-end gap-4">
           <div className="text-xs text-slate-700">
-            <strong>NGN Total</strong> ={" "}
-            <span className="font-mono">{formatUsd(totalPayableUsd)}</span> ×{" "}
+            <strong>Fixed Checkout</strong> ={" "}
+            <span className="font-mono">{formatUsd(fixedCheckoutUsd)}</span> ×{" "}
             <span className="font-mono">
               ₦{activeRate.toLocaleString("en-NG")}
             </span>{" "}
             ={" "}
             <strong className="text-emerald-700">
-              {formatNgn(totalPayableNgn)}
+              {formatNgn(fixedCheckoutNgn)}
             </strong>
           </div>
 
@@ -634,7 +635,7 @@ function UmrahVisaFileDesk() {
         </div>
       </div>
 
-      {/* Tier Cards in USD ($) with NGN Conversion */}
+      {/* Tier Cards: Price Changes Per Selected Tier in USD ($) with NGN Conversion */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {visibleTiers.map((tier) => {
           const discountedUsd = getDiscountedUsdUnitPrice(
@@ -676,7 +677,7 @@ function UmrahVisaFileDesk() {
                 <span className="text-lg font-black text-[#062148]">
                   {formatUsd(discountedUsd)}
                 </span>
-                <span className="text-[11px] text-slate-500">/ visa</span>
+                <span className="text-[11px] text-slate-500">/ tier</span>
                 <span className="text-xs font-extrabold text-emerald-700 ml-auto">
                   ≈ {formatNgn(convertedNgn)}
                 </span>
@@ -711,22 +712,24 @@ function UmrahVisaFileDesk() {
           <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
             <div>
               <div className="text-xs font-bold uppercase text-amber-700">
-                SELECTED PACKAGE ({packageMode}): {activeTier.title}
+                SELECTED TIER ({packageMode}): {activeTier.title} — Tier Price:{" "}
+                {formatUsd(tierDiscountedUsd)} ({formatNgn(tierDiscountedNgn)}{" "}
+                <span className="line-through text-slate-400 font-normal">
+                  {formatUsd(tierMarketUsd)} / {formatNgn(tierMarketNgn)}
+                </span>
+                )
               </div>
-              <div className="text-sm font-black text-[#062148]">
-                Total ({effectiveCount} applicant(s)):{" "}
-                {formatUsd(totalPayableUsd)} (
+              <div className="text-sm font-black text-[#062148] mt-0.5">
+                Single Payment Price at Checkout: {formatUsd(fixedCheckoutUsd)}{" "}
+                (
                 <span className="text-emerald-700">
-                  {formatNgn(totalPayableNgn)}
+                  {formatNgn(fixedCheckoutNgn)}
                 </span>
-                ){" "}
-                <span className="text-xs line-through text-slate-400 font-normal">
-                  {formatUsd(totalMarketUsd)} / {formatNgn(totalMarketNgn)}
-                </span>
+                )
               </div>
             </div>
-            <div className="text-xs font-bold text-emerald-700">
-              You Save: {formatUsd(totalSavedUsd)} ({formatNgn(totalSavedNgn)})
+            <div className="text-xs font-bold text-[#062148] bg-amber-100/80 px-3 py-1 rounded-full">
+              Fixed Checkout Rate
             </div>
           </div>
 
@@ -914,7 +917,7 @@ function UmrahVisaFileDesk() {
           >
             {submitting
               ? "Submitting Umrah File..."
-              : `Submit ${packageMode} Application (${formatUsd(totalPayableUsd)} ≈ ${formatNgn(totalPayableNgn)})`}
+              : `Submit ${packageMode} Application (${formatUsd(fixedCheckoutUsd)} ≈ ${formatNgn(fixedCheckoutNgn)})`}
           </button>
         </form>
       )}
@@ -945,22 +948,25 @@ function UmrahVisaFileDesk() {
 
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs bg-slate-50 p-4 rounded-xl">
             <div>
-              <span className="text-slate-500 block">Applicants</span>
-              <strong>{savedApp.applicantsCount}</strong>
+              <span className="text-slate-500 block">Selected Tier Price</span>
+              <strong>
+                {formatUsd(savedApp.tierDisplayUsd)} (
+                {formatNgn(savedApp.tierDisplayNgn)})
+              </strong>
             </div>
             <div>
               <span className="text-slate-500 block">Travel Window</span>
               <strong>{savedApp.travelWindow}</strong>
             </div>
             <div>
-              <span className="text-slate-500 block">Amount (USD)</span>
+              <span className="text-slate-500 block">Fixed Payment (USD)</span>
               <strong className="text-[#062148]">
                 {formatUsd(savedApp.payableAmountUsd)}
               </strong>
             </div>
             <div>
               <span className="text-slate-500 block">
-                Converted Paystack (NGN)
+                Fixed Paystack (NGN)
               </span>
               <strong className="text-emerald-700">
                 {formatNgn(savedApp.payableAmountNgn)}
@@ -971,15 +977,18 @@ function UmrahVisaFileDesk() {
           {!receipt ? (
             <div className="space-y-4">
               <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 text-xs text-slate-700">
-                <strong>Direct Paystack Payment:</strong>{" "}
-                {formatUsd(savedApp.payableAmountUsd)} converted at{" "}
+                <strong>Direct Paystack Payment:</strong> Regardless of the tier
+                selected, the single fixed payment amount is{" "}
+                <strong>{formatUsd(savedApp.payableAmountUsd)}</strong> (
+                <strong>{formatNgn(savedApp.payableAmountNgn)}</strong> at{" "}
                 <strong>
-                  ₦{Number(savedApp.usdToNgnRate || 1600).toLocaleString("en-NG")}
+                  ₦
+                  {Number(
+                    savedApp.usdToNgnRate || DEFAULT_USD_TO_NGN_RATE
+                  ).toLocaleString("en-NG")}
                   /$1
-                </strong>{" "}
-                equals{" "}
-                <strong>{formatNgn(savedApp.payableAmountNgn)}</strong> charged
-                on Paystack.
+                </strong>
+                ) charged on Paystack.
               </div>
 
               <button
