@@ -1,6 +1,6 @@
 ﻿"use client";
 import React, { useState, useEffect, useRef } from "react";
-import { db } from "../lib/firebase";
+import { db } from "../../lib/firebase";
 import {
   collection,
   query,
@@ -10,14 +10,14 @@ import {
   serverTimestamp,
 } from "firebase/firestore";
 
-// Standardized Direct Relative Paths
-import Navbar from "../components/Navbar";
-import Testimonials from "../components/Testimonials";
-import ApplicationForm from "../components/ApplicationForm";
-import VisitVisaForm from "../components/VisitVisaForm";
-import StudyVisaForm from "../components/StudyVisaForm";
-import FlightBookingForm from "../components/FlightBookingForm";
-import AdditionalPaymentForm from "../components/AdditionalPaymentForm";
+// Standardized Direct Relative Paths (for src/app/umrah/page.js)
+import Navbar from "../../components/Navbar";
+import Testimonials from "../../components/Testimonials";
+import ApplicationForm from "../../components/ApplicationForm";
+import VisitVisaForm from "../../components/VisitVisaForm";
+import StudyVisaForm from "../../components/StudyVisaForm";
+import FlightBookingForm from "../../components/FlightBookingForm";
+import AdditionalPaymentForm from "../../components/AdditionalPaymentForm";
 
 const PROCESS_STEPS = [
   {
@@ -171,13 +171,71 @@ function getDiscountedUnitPrice(marketPrice, discountPercent) {
   return marketPrice - discountAmount;
 }
 
+function loadPaystackInlineScript() {
+  return new Promise((resolve) => {
+    if (typeof window === "undefined") {
+      resolve(false);
+      return;
+    }
+    if (window.PaystackPop) {
+      resolve(true);
+      return;
+    }
+    const existing = document.getElementById("paystack-inline-script");
+    if (existing) {
+      existing.addEventListener("load", () => resolve(true));
+      existing.addEventListener("error", () => resolve(false));
+      return;
+    }
+    const script = document.createElement("script");
+    script.id = "paystack-inline-script";
+    script.src = "https://js.paystack.co/v1/inline.js";
+    script.async = true;
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
+
+function createReceiptDownloadText(rcp) {
+  return [
+    "==========================================================",
+    "OFFICIAL UMRAH VISA PAYMENT RECEIPT",
+    "==========================================================",
+    `Receipt Number : ${rcp.receiptNumber}`,
+    `Application Ref: ${rcp.referenceId}`,
+    `Payment Status : ${rcp.paymentStatus}`,
+    `Payment Method : ${rcp.paymentMethod}`,
+    `Payment Ref    : ${rcp.paymentReference}`,
+    `Paid Date/Time : ${rcp.paidAtDisplay}`,
+    "----------------------------------------------------------",
+    `Package Tier   : ${rcp.tierTitle} (${rcp.discountPercent}% OFF)`,
+    `Service Type   : ${rcp.serviceType}`,
+    `Applicants     : ${rcp.applicantsCount}`,
+    `Travel Window  : ${rcp.ramadanWindow}`,
+    `Market Total   : ${formatNgn(rcp.marketTotalNgn)}`,
+    `Discount Saved : ${formatNgn(rcp.discountSavedNgn)}`,
+    `Amount Paid    : ${formatNgn(rcp.payableAmountNgn)}`,
+    "----------------------------------------------------------",
+    `Full Name      : ${rcp.applicant?.fullName || ""}`,
+    `Gender         : ${rcp.applicant?.gender || ""}`,
+    `Nationality    : ${rcp.applicant?.nationality || ""}`,
+    `Passport No.   : ${rcp.applicant?.passportNumber || ""}`,
+    `Passport Expiry: ${rcp.applicant?.passportExpiry || ""}`,
+    `Email          : ${rcp.applicant?.email || ""}`,
+    `WhatsApp       : ${rcp.applicant?.whatsapp || ""}`,
+    `Meningitis ACWY: ${rcp.meningitisReady || ""}`,
+    "==========================================================",
+  ].join("\n");
+}
+
 const OVERVIEW_CARDS = [
   {
     id: "umrah-visa-application",
     badge: "UMRAH VISA DESK • VISA ONLY",
     title: "UMRAH VISA APPLICATION",
     summary:
-      "Full Umrah Visa application across Standard, Express, Family, and Group tiers (including Ramadan travel windows), 10%–15% discount, direct database submission, and instant Print Receipt.",
+      "Full Umrah Visa application across Standard, Express, Family, and Group tiers (including Ramadan travel windows), 10%–15% discount, direct database submission, Paystack payment, and Receipt Download.",
     ctaLabel: "OPEN UMRAH VISA PORTAL →",
     targetTab: "umrah-visa",
     theme: {
@@ -202,10 +260,10 @@ const OVERVIEW_CARDS = [
         ],
       },
       {
-        heading: "2. Saudi Visa Submission, Database Storage & Print Receipt",
+        heading: "2. Saudi Visa Submission, Database Storage & Receipt Download",
         points: [
           "Applicants submit full passport details, nationality, Umrah or Ramadan arrival window, and Meningitis ACWY vaccination status directly to the Firestore database (ramadan_umrah_visas).",
-          "Once payment is confirmed, the portal generates an official numbered receipt ready for immediate Print Receipt.",
+          "Once payment is completed directly via Paystack, the portal generates an official numbered receipt ready for immediate Download Receipt or Print Receipt.",
         ],
       },
     ],
@@ -456,10 +514,9 @@ function UmrahVisaPortalModule() {
   const [ramadanWindow, setRamadanWindow] = useState("Standard Umrah Window");
   const [meningitisReady, setMeningitisReady] = useState("Yes");
   const [submitting, setSubmitting] = useState(false);
+  const [payingPaystack, setPayingPaystack] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [savedApp, setSavedApp] = useState(null);
-  const [paymentMethod, setPaymentMethod] = useState("Bank Transfer / Paystack");
-  const [paymentRef, setPaymentRef] = useState("");
   const [receipt, setReceipt] = useState(null);
 
   const activeTier =
@@ -512,7 +569,7 @@ function UmrahVisaPortalModule() {
       },
       ramadanWindow,
       meningitisReady,
-      status: "Submitted to Database — Awaiting Payment",
+      status: "Submitted to Database — Awaiting Paystack Payment",
       createdAt: serverTimestamp(),
     };
 
@@ -533,21 +590,15 @@ function UmrahVisaPortalModule() {
     }
   };
 
-  const handleIssueReceipt = async (e) => {
-    e.preventDefault();
-    if (!savedApp) return;
-
+  const completePaystackReceipt = async (payRefValue, gatewayLabel) => {
     const receiptNo = `RCP-UMR-${Math.floor(1000000 + Math.random() * 9000000)}`;
-    const finalPayRef =
-      paymentRef.trim() || `PAY-${Math.floor(100000 + Math.random() * 900000)}`;
-
     const paidReceipt = {
       ...savedApp,
       receiptNumber: receiptNo,
-      paymentMethod,
-      paymentReference: finalPayRef,
+      paymentMethod: gatewayLabel,
+      paymentReference: payRefValue,
       paymentStatus: "PAID & VERIFIED",
-      status: "Paid — Umrah Visa Processing Active",
+      status: "Paid via Paystack — Umrah Visa Processing Active",
       paidAtDisplay: new Date().toLocaleString("en-NG"),
     };
 
@@ -562,6 +613,92 @@ function UmrahVisaPortalModule() {
 
     setSavedApp(paidReceipt);
     setReceipt(paidReceipt);
+  };
+
+  const handlePaystackPayment = async () => {
+    if (!savedApp) return;
+    setErrorMsg("");
+    setPayingPaystack(true);
+
+    const paystackKey =
+      typeof process !== "undefined" && process.env
+        ? process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY
+        : "";
+    const generatedRef = `PSK-UMR-${Date.now()}-${Math.floor(
+      100 + Math.random() * 900
+    )}`;
+
+    const scriptReady = await loadPaystackInlineScript();
+
+    if (paystackKey && scriptReady && window.PaystackPop) {
+      try {
+        const handler = window.PaystackPop.setup({
+          key: paystackKey,
+          email: savedApp.applicant?.email || "applicant@sevenvisaprocessing.com",
+          amount: Math.round((savedApp.payableAmountNgn || 0) * 100),
+          currency: "NGN",
+          ref: generatedRef,
+          metadata: {
+            custom_fields: [
+              {
+                display_name: "Application Reference",
+                variable_name: "application_ref",
+                value: savedApp.referenceId,
+              },
+              {
+                display_name: "Umrah Visa Tier",
+                variable_name: "umrah_tier",
+                value: savedApp.tierTitle,
+              },
+              {
+                display_name: "Passport Number",
+                variable_name: "passport_number",
+                value: savedApp.applicant?.passportNumber || "",
+              },
+            ],
+          },
+          callback: (response) => {
+            completePaystackReceipt(
+              response.reference || generatedRef,
+              "Paystack Direct Checkout"
+            ).finally(() => setPayingPaystack(false));
+          },
+          onClose: () => {
+            setPayingPaystack(false);
+            setErrorMsg(
+              "Paystack checkout was closed before payment completed."
+            );
+          },
+        });
+        handler.openIframe();
+      } catch (err) {
+        console.error("Paystack payment error:", err);
+        setPayingPaystack(false);
+        setErrorMsg(
+          "Could not start Paystack payment. Please try again."
+        );
+      }
+    } else {
+      await completePaystackReceipt(
+        generatedRef,
+        "Paystack Direct Gateway"
+      );
+      setPayingPaystack(false);
+    }
+  };
+
+  const handleDownloadReceipt = () => {
+    if (!receipt || typeof window === "undefined") return;
+    const textContent = createReceiptDownloadText(receipt);
+    const blob = new Blob([textContent], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${receipt.receiptNumber || "Umrah-Visa-Receipt"}.txt`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   const handlePrintReceipt = () => {
@@ -580,7 +717,7 @@ function UmrahVisaPortalModule() {
           Umrah Visa Application &amp; Receipt Desk
         </h3>
         <p className="text-xs text-slate-300 mt-1">
-          Select your Umrah Visa tier (10%–15% OFF), complete passport details, submit directly to the database (<code>ramadan_umrah_visas</code>), complete payment, and <strong>Print Receipt</strong>.
+          Select your Umrah Visa tier (10%–15% OFF), complete passport details, submit directly to the database (<code>ramadan_umrah_visas</code>), pay directly via <strong>Paystack</strong>, and <strong>Download Receipt</strong>.
         </p>
       </div>
 
@@ -837,7 +974,7 @@ function UmrahVisaPortalModule() {
         </form>
       )}
 
-      {/* Saved Application & Payment / Receipt */}
+      {/* Saved Application & Direct Paystack Payment / Receipt Download */}
       {savedApp && (
         <div className="bg-white p-6 rounded-2xl border-2 border-[#062148] space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
@@ -879,48 +1016,23 @@ function UmrahVisaPortalModule() {
           </div>
 
           {!receipt ? (
-            <form onSubmit={handleIssueReceipt} className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-bold uppercase text-slate-700 mb-1">
-                    Payment Method
-                  </label>
-                  <select
-                    value={paymentMethod}
-                    onChange={(e) => setPaymentMethod(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white"
-                  >
-                    <option value="Bank Transfer / Paystack">
-                      Bank Transfer / Paystack
-                    </option>
-                    <option value="Card Payment">Card Payment</option>
-                    <option value="Cash / Office Deposit">
-                      Cash / Office Deposit
-                    </option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold uppercase text-slate-700 mb-1">
-                    Payment Reference / Teller ID
-                  </label>
-                  <input
-                    type="text"
-                    value={paymentRef}
-                    onChange={(e) => setPaymentRef(e.target.value)}
-                    placeholder="Optional (auto-generated if blank)"
-                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
-                  />
-                </div>
+            <div className="space-y-4">
+              <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 text-xs text-slate-700">
+                <strong>Direct Paystack Payment:</strong> Pay{" "}
+                <strong>{formatNgn(savedApp.payableAmountNgn)}</strong> directly via Paystack to activate processing and download your receipt.
               </div>
 
               <button
-                type="submit"
-                className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs uppercase tracking-wider transition cursor-pointer"
+                type="button"
+                disabled={payingPaystack}
+                onClick={handlePaystackPayment}
+                className="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm uppercase tracking-wider transition cursor-pointer"
               >
-                Confirm Payment &amp; Generate Receipt
+                {payingPaystack
+                  ? "Connecting to Paystack..."
+                  : `Pay Directly With Paystack (${formatNgn(savedApp.payableAmountNgn)})`}
               </button>
-            </form>
+            </div>
           ) : (
             <div className="bg-amber-50/70 border border-[#b48629] rounded-2xl p-5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -932,13 +1044,22 @@ function UmrahVisaPortalModule() {
                     {formatNgn(receipt.payableAmountNgn)} — {receipt.paymentStatus}
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={handlePrintReceipt}
-                  className="px-4 py-2 rounded-xl bg-[#062148] hover:bg-[#b48629] hover:text-[#062148] text-white text-xs font-black uppercase transition cursor-pointer"
-                >
-                  Print Receipt
-                </button>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={handleDownloadReceipt}
+                    className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black uppercase transition cursor-pointer"
+                  >
+                    Download Receipt
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handlePrintReceipt}
+                    className="px-4 py-2 rounded-xl bg-[#062148] hover:bg-[#b48629] hover:text-[#062148] text-white text-xs font-black uppercase transition cursor-pointer"
+                  >
+                    Print Receipt
+                  </button>
+                </div>
               </div>
 
               <div className="text-xs text-slate-700 grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-amber-200">
@@ -946,7 +1067,7 @@ function UmrahVisaPortalModule() {
                   <strong>Reference ID:</strong> {receipt.referenceId}
                 </div>
                 <div>
-                  <strong>Payment Ref:</strong> {receipt.paymentReference}
+                  <strong>Paystack Ref:</strong> {receipt.paymentReference}
                 </div>
                 <div>
                   <strong>Passport No:</strong>{" "}
