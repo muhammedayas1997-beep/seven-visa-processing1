@@ -1552,7 +1552,7 @@ export default function ApplicationForm() {
 
             <div>
               <label className="block text-[10px] font-black text-slate-400 uppercase tracking-wider mb-2">
-                4. Combined Academic / Trade Credentials (PDF / Image) (Optional)
+                4. Driver's License / Combined Academic / Trade Credentials (PDF / Image) (Optional)
               </label>
               <input
                 type="file"
