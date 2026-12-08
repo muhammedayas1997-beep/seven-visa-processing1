@@ -369,7 +369,7 @@ export default function Navbar({ onOpenPortal }) {
                   onChange={(e) => setIdentifier(e.target.value)}
                   placeholder={
                     loginRole === "admin"
-                      ? "ayas@sevenvisaprocessing.com"
+                      ? "user@company.com"
                       : "e.g. APP-2026-001 or user@email.com"
                   }
                   className="w-full border-b-2 border-slate-200 focus:border-[#062148] py-2.5 outline-none font-bold text-sm text-slate-900"
