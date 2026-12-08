@@ -29,16 +29,83 @@ export default function ApplicationForm() {
 
   const APPLICATION_FEE = 50000; // ₦50,000
 
+  const europeanStandardJobs = [
+    "Welder / Fabricator",
+    "Agriculture / Farm Worker",
+    "Greenhouse & Crop Harvester",
+    "Livestock & Poultry Farm Attendant",
+    "Construction Laborer (Mason / Helper)",
+    "Bricklayer / Mason",
+    "Carpenter / Woodworker",
+    "Scaffolder",
+    "Steel Fixer / Iron Bender",
+    "Plumber / Pipefitter",
+    "Electrician",
+    "Painter / Plasterer",
+    "Tiler",
+    "Laundry & Ironing Attendant",
+    "Dry Cleaning Operator",
+    "Excavator Operator",
+    "Heavy Equipment / Crane Operator",
+    "Forklift Operator",
+    "Truck Driver",
+    "Light Vehicle / Van Driver",
+    "Delivery Rider",
+    "Warehouse Packer & Loader",
+    "Factory / Production Line Worker",
+    "Slaughterhouse / Meat Processing Worker",
+    "Food Packaging Worker",
+    "Tailor / Garment Factory Worker",
+    "Auto Mechanic / Technician",
+    "HVAC Technician",
+    "Hotel Housekeeper / Room Attendant",
+    "Kitchen Assistant / Dishwasher",
+    "Cook / Chef",
+    "Waiter / Restaurant Attendant",
+    "Cleaning Personnel / Janitor",
+    "Security Guard",
+    "Car Wash Attendant",
+    "General Laborer",
+  ];
+
+  const gulfSponsorshipJobs = [
+    "Welder / Fabricator",
+    "Agriculture / Farm Worker",
+    "Construction Laborer (Mason / Helper)",
+    "Bricklayer / Mason",
+    "Carpenter / Woodworker",
+    "Plumber / Pipefitter",
+    "Electrician",
+    "Painter / Plasterer",
+    "Laundry & Ironing Attendant",
+    "Dry Cleaning Operator",
+    "Security Guard",
+    "Cleaning Personnel",
+    "Janitor",
+    "Housekeeper / Domestic Worker",
+    "Nanny / Caregiver",
+    "Delivery Rider",
+    "Bike Rider",
+    "Driver (Light Vehicle)",
+    "Truck Driver",
+    "Forklift Operator",
+    "Warehouse Worker / Loader",
+    "Factory / Packaging Worker",
+    "Tailor / Seamstress",
+    "Auto Mechanic / Electrician",
+    "AC / HVAC Technician",
+    "Kitchen Helper / Steward",
+    "Cook / Baker",
+    "Waiter / Barista",
+    "Bellboy / Hotel Porter",
+    "Car Wash / Valet Attendant",
+    "Gardener / Landscaper",
+    "General Laborer",
+  ];
+
   const destinationData = {
     "Russia 🇷🇺": {
-      jobs: [
-        "Escavator Operator",
-        "Delivery Rider",
-        "General Laborer",
-        "Truck Driver",
-        "Driver",
-        "Cleaning Personnel",
-      ],
+      jobs: europeanStandardJobs,
       salary: "$2,500 per month",
       processingFee: "₦4,000,000 (4 Million Naira)",
       commission: "$1,000 after arrival",
@@ -51,14 +118,7 @@ export default function ApplicationForm() {
       ],
     },
     "Albania 🇦🇱": {
-      jobs: [
-        "Escavator Operator",
-        "Delivery Rider",
-        "General Laborer",
-        "Truck Driver",
-        "Driver",
-        "Cleaning Personnel",
-      ],
+      jobs: europeanStandardJobs,
       salary: "$2,500 per month",
       processingFee: "₦4,000,000 (4 Million Naira)",
       commission: "$1,000 after arrival",
@@ -71,14 +131,7 @@ export default function ApplicationForm() {
       ],
     },
     "Serbia 🇷🇸": {
-      jobs: [
-        "Escavator Operator",
-        "Delivery Rider",
-        "General Laborer",
-        "Truck Driver",
-        "Driver",
-        "Cleaning Personnel",
-      ],
+      jobs: europeanStandardJobs,
       salary: "$2,500 per month",
       processingFee: "₦4,000,000 (4 Million Naira)",
       commission: "$1,000 after arrival",
@@ -91,14 +144,7 @@ export default function ApplicationForm() {
       ],
     },
     "Romania 🇷🇴": {
-      jobs: [
-        "Escavator Operator",
-        "Delivery Rider",
-        "General Laborer",
-        "Truck Driver",
-        "Driver",
-        "Cleaning Personnel",
-      ],
+      jobs: europeanStandardJobs,
       salary: "$2,500 per month",
       processingFee: "₦4,000,000 (4 Million Naira)",
       commission: "$1,000 after arrival",
@@ -111,14 +157,7 @@ export default function ApplicationForm() {
       ],
     },
     "Belarus 🇧🇾": {
-      jobs: [
-        "Escavator Operator",
-        "Delivery Rider",
-        "General Laborer",
-        "Truck Driver",
-        "Driver",
-        "Cleaning Personnel",
-      ],
+      jobs: europeanStandardJobs,
       salary: "$2,500 per month",
       processingFee: "₦4,000,000 (4 Million Naira)",
       commission: "$1,000 after arrival",
@@ -131,17 +170,7 @@ export default function ApplicationForm() {
       ],
     },
     "Kuwait 🇰🇼 (New Sponsorship Update)": {
-      jobs: [
-        "Security Guard",
-        "Cleaning Personnel",
-        "Delivery Rider",
-        "Bike Rider",
-        "Housekeeper",
-        "Janitor",
-        "Driver",
-        "Truck Driver",
-        "General Laborer",
-      ],
+      jobs: gulfSponsorshipJobs,
       salary: "150 KD (~₦750,000)",
       processingFee: "Deposit: 100 KD (~₦500,000)",
       commission: "Standard Institutional Placement",
@@ -565,9 +594,10 @@ export default function ApplicationForm() {
               <div className="bg-white border-2 border-amber-100 p-6 rounded-2xl space-y-6 shadow-sm">
                 <div>
                   <label className="block text-[10px] font-black text-[#062148] uppercase mb-3 tracking-wider">
-                    Select Available Position for {formData.destination}:
+                    Select Available Position for {formData.destination} (
+                    {activeDestination.jobs.length} Roles Available):
                   </label>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3 max-h-96 overflow-y-auto pr-1">
                     {activeDestination.jobs.map((job) => (
                       <label
                         key={job}

@@ -56,6 +56,55 @@ export default function ApplicationForm() {
 
   const STANDARD_TIMELINE = "3 weeks to 30 days (Visa issued & travel ready)";
 
+  const globalOverseasJobs = [
+    "Welder / Fabricator",
+    "TIG / MIG / Arc Welder",
+    "Agriculture / Farm Worker",
+    "Greenhouse & Crop Harvester",
+    "Livestock & Poultry Farm Attendant",
+    "Dairy & Orchard Farm Worker",
+    "Construction Laborer (Mason / Helper)",
+    "Bricklayer / Mason",
+    "Carpenter / Woodworker",
+    "Scaffolder",
+    "Steel Fixer / Iron Bender",
+    "Plumber / Pipefitter",
+    "Electrician",
+    "Painter / Plasterer",
+    "Tiler",
+    "Laundry & Ironing Attendant",
+    "Dry Cleaning Operator",
+    "Healthcare / Care Worker",
+    "Driver",
+    "Truck Driver",
+    "Light Vehicle / Van Driver",
+    "Delivery Rider",
+    "Bike Rider",
+    "Escavator Operator",
+    "Heavy Equipment / Crane Operator",
+    "Forklift Operator",
+    "Warehouse Packer & Loader",
+    "Factory / Production Line Worker",
+    "Slaughterhouse / Meat Processing Worker",
+    "Food Packaging Worker",
+    "Tailor / Garment Factory Worker",
+    "Auto Mechanic / Technician",
+    "AC / HVAC Technician",
+    "Hospitality & Catering",
+    "Hotel Housekeeper / Room Attendant",
+    "Housekeeper / Domestic Worker",
+    "Nanny / Caregiver",
+    "Kitchen Assistant / Dishwasher",
+    "Cook / Chef / Baker",
+    "Waiter / Restaurant Attendant",
+    "Cleaning Personnel",
+    "Janitor",
+    "Security Guard",
+    "Car Wash / Valet Attendant",
+    "Gardener / Landscaper",
+    "General Laborer",
+  ];
+
   // Jimillar kudin kowace kasa a Dalar Amurka ($ USD)
   // Mai nema zai biya 25% yanzu ($), sai 75% bayan ya isa ya fara aiki ($)
   // Lokacin fitowar visa da tafiya: Sati 3 zuwa kwana 30 (3 weeks to 30 days)
@@ -63,15 +112,7 @@ export default function ApplicationForm() {
     // --- EUROPE (WESTERN, CENTRAL, NORTHERN & SOUTHERN) ---
     "United Kingdom 🇬🇧": {
       totalPackageUSD: 6500,
-      jobs: [
-        "Healthcare / Care Worker",
-        "Driver",
-        "Truck Driver",
-        "Delivery Rider",
-        "Cleaning Personnel",
-        "Housekeeper",
-        "General Laborer",
-      ],
+      jobs: globalOverseasJobs,
       salary: "$2,800 - $3,600 per month",
       processingFeeDisplay:
         "$6,500 Total — 25% Now: $1,625 | 75% After Starting Work: $4,875",
@@ -92,15 +133,7 @@ export default function ApplicationForm() {
     },
     "Germany 🇩🇪": {
       totalPackageUSD: 5200,
-      jobs: [
-        "Truck Driver",
-        "Driver",
-        "General Laborer",
-        "Cleaning Personnel",
-        "Housekeeper",
-        "Delivery Rider",
-        "Construction & Labor",
-      ],
+      jobs: globalOverseasJobs,
       salary: "$2,600 - $3,300 per month",
       processingFeeDisplay:
         "$5,200 Total — 25% Now: $1,300 | 75% After Starting Work: $3,900",
@@ -121,14 +154,7 @@ export default function ApplicationForm() {
     },
     "Poland 🇵🇱": {
       totalPackageUSD: 3600,
-      jobs: [
-        "Truck Driver",
-        "Delivery Rider",
-        "General Laborer",
-        "Cleaning Personnel",
-        "Driver",
-        "Housekeeper",
-      ],
+      jobs: globalOverseasJobs,
       salary: "$1,600 - $2,200 per month",
       processingFeeDisplay:
         "$3,600 Total — 25% Now: $900 | 75% After Starting Work: $2,700",
@@ -149,15 +175,7 @@ export default function ApplicationForm() {
     },
     "France 🇫🇷": {
       totalPackageUSD: 5400,
-      jobs: [
-        "Cleaning Personnel",
-        "Housekeeper",
-        "Delivery Rider",
-        "Driver",
-        "Truck Driver",
-        "Hospitality & Catering",
-        "General Laborer",
-      ],
+      jobs: globalOverseasJobs,
       salary: "$2,400 - $3,100 per month",
       processingFeeDisplay:
         "$5,400 Total — 25% Now: $1,350 | 75% After Starting Work: $4,050",
@@ -178,15 +196,7 @@ export default function ApplicationForm() {
     },
     "Italy 🇮🇹": {
       totalPackageUSD: 4800,
-      jobs: [
-        "Agriculture / Seasonal Worker",
-        "Cleaning Personnel",
-        "Housekeeper",
-        "Driver",
-        "Truck Driver",
-        "Delivery Rider",
-        "General Laborer",
-      ],
+      jobs: globalOverseasJobs,
       salary: "$2,000 - $2,700 per month",
       processingFeeDisplay:
         "$4,800 Total — 25% Now: $1,200 | 75% After Starting Work: $3,600",
@@ -207,15 +217,7 @@ export default function ApplicationForm() {
     },
     "Spain 🇪🇸": {
       totalPackageUSD: 4600,
-      jobs: [
-        "Agriculture / Seasonal Worker",
-        "Cleaning Personnel",
-        "Housekeeper",
-        "Driver",
-        "Truck Driver",
-        "Delivery Rider",
-        "General Laborer",
-      ],
+      jobs: globalOverseasJobs,
       salary: "$1,900 - $2,500 per month",
       processingFeeDisplay:
         "$4,600 Total — 25% Now: $1,150 | 75% After Starting Work: $3,450",
@@ -236,15 +238,7 @@ export default function ApplicationForm() {
     },
     "Netherlands 🇳🇱": {
       totalPackageUSD: 5300,
-      jobs: [
-        "Truck Driver",
-        "Delivery Rider",
-        "Cleaning Personnel",
-        "Housekeeper",
-        "Driver",
-        "Agriculture / Greenhouse",
-        "General Laborer",
-      ],
+      jobs: globalOverseasJobs,
       salary: "$2,500 - $3,200 per month",
       processingFeeDisplay:
         "$5,300 Total — 25% Now: $1,325 | 75% After Starting Work: $3,975",
@@ -265,14 +259,7 @@ export default function ApplicationForm() {
     },
     "Belgium 🇧🇪": {
       totalPackageUSD: 5000,
-      jobs: [
-        "Truck Driver",
-        "Delivery Rider",
-        "Cleaning Personnel",
-        "Housekeeper",
-        "Driver",
-        "General Laborer",
-      ],
+      jobs: globalOverseasJobs,
       salary: "$2,400 - $3,000 per month",
       processingFeeDisplay:
         "$5,000 Total — 25% Now: $1,250 | 75% After Starting Work: $3,750",
@@ -293,14 +280,7 @@ export default function ApplicationForm() {
     },
     "Sweden 🇸🇪": {
       totalPackageUSD: 5500,
-      jobs: [
-        "Truck Driver",
-        "Delivery Rider",
-        "Cleaning Personnel",
-        "Housekeeper",
-        "Driver",
-        "General Laborer",
-      ],
+      jobs: globalOverseasJobs,
       salary: "$2,700 - $3,400 per month",
       processingFeeDisplay:
         "$5,500 Total — 25% Now: $1,375 | 75% After Starting Work: $4,125",
@@ -321,14 +301,7 @@ export default function ApplicationForm() {
     },
     "Norway 🇳🇴": {
       totalPackageUSD: 5800,
-      jobs: [
-        "Truck Driver",
-        "Driver",
-        "Cleaning Personnel",
-        "Housekeeper",
-        "Delivery Rider",
-        "General Laborer",
-      ],
+      jobs: globalOverseasJobs,
       salary: "$3,000 - $3,800 per month",
       processingFeeDisplay:
         "$5,800 Total — 25% Now: $1,450 | 75% After Starting Work: $4,350",
@@ -349,14 +322,7 @@ export default function ApplicationForm() {
     },
     "Denmark 🇩🇰": {
       totalPackageUSD: 5600,
-      jobs: [
-        "Truck Driver",
-        "Driver",
-        "Cleaning Personnel",
-        "Housekeeper",
-        "Delivery Rider",
-        "General Laborer",
-      ],
+      jobs: globalOverseasJobs,
       salary: "$2,800 - $3,500 per month",
       processingFeeDisplay:
         "$5,600 Total — 25% Now: $1,400 | 75% After Starting Work: $4,200",
@@ -377,15 +343,7 @@ export default function ApplicationForm() {
     },
     "Romania 🇷🇴": {
       totalPackageUSD: 3200,
-      jobs: [
-        "Escavator Operator",
-        "Delivery Rider",
-        "General Laborer",
-        "Truck Driver",
-        "Driver",
-        "Cleaning Personnel",
-        "Housekeeper",
-      ],
+      jobs: globalOverseasJobs,
       salary: "$1,500 - $2,100 per month",
       processingFeeDisplay:
         "$3,200 Total — 25% Now: $800 | 75% After Starting Work: $2,400",
@@ -406,15 +364,7 @@ export default function ApplicationForm() {
     },
     "Russia 🇷🇺": {
       totalPackageUSD: 3000,
-      jobs: [
-        "Escavator Operator",
-        "Delivery Rider",
-        "General Laborer",
-        "Truck Driver",
-        "Driver",
-        "Cleaning Personnel",
-        "Housekeeper",
-      ],
+      jobs: globalOverseasJobs,
       salary: "$2,500 per month",
       processingFeeDisplay:
         "$3,000 Total — 25% Now: $750 | 75% After Starting Work: $2,250",
@@ -435,15 +385,7 @@ export default function ApplicationForm() {
     },
     "Albania 🇦🇱": {
       totalPackageUSD: 3100,
-      jobs: [
-        "Escavator Operator",
-        "Delivery Rider",
-        "General Laborer",
-        "Truck Driver",
-        "Driver",
-        "Cleaning Personnel",
-        "Housekeeper",
-      ],
+      jobs: globalOverseasJobs,
       salary: "$2,500 per month",
       processingFeeDisplay:
         "$3,100 Total — 25% Now: $775 | 75% After Starting Work: $2,325",
@@ -464,15 +406,7 @@ export default function ApplicationForm() {
     },
     "Serbia 🇷🇸": {
       totalPackageUSD: 3100,
-      jobs: [
-        "Escavator Operator",
-        "Delivery Rider",
-        "General Laborer",
-        "Truck Driver",
-        "Driver",
-        "Cleaning Personnel",
-        "Housekeeper",
-      ],
+      jobs: globalOverseasJobs,
       salary: "$2,500 per month",
       processingFeeDisplay:
         "$3,100 Total — 25% Now: $775 | 75% After Starting Work: $2,325",
@@ -493,15 +427,7 @@ export default function ApplicationForm() {
     },
     "Belarus 🇧🇾": {
       totalPackageUSD: 3000,
-      jobs: [
-        "Escavator Operator",
-        "Delivery Rider",
-        "General Laborer",
-        "Truck Driver",
-        "Driver",
-        "Cleaning Personnel",
-        "Housekeeper",
-      ],
+      jobs: globalOverseasJobs,
       salary: "$2,500 per month",
       processingFeeDisplay:
         "$3,000 Total — 25% Now: $750 | 75% After Starting Work: $2,250",
@@ -524,17 +450,7 @@ export default function ApplicationForm() {
     // --- GULF STATES (GCC / MIDDLE EAST) ---
     "Saudi Arabia 🇸🇦": {
       totalPackageUSD: 2200,
-      jobs: [
-        "Driver",
-        "Truck Driver",
-        "Delivery Rider",
-        "Bike Rider",
-        "Cleaning Personnel",
-        "Housekeeper",
-        "Janitor",
-        "Security Guard",
-        "General Laborer",
-      ],
+      jobs: globalOverseasJobs,
       salary: "$800 - $1,300 per month",
       processingFeeDisplay:
         "$2,200 Total — 25% Now: $550 | 75% After Starting Work: $1,650",
@@ -555,17 +471,7 @@ export default function ApplicationForm() {
     },
     "UAE (Dubai / Abu Dhabi) 🇦🇪": {
       totalPackageUSD: 2400,
-      jobs: [
-        "Delivery Rider",
-        "Bike Rider",
-        "Driver",
-        "Truck Driver",
-        "Cleaning Personnel",
-        "Housekeeper",
-        "Janitor",
-        "Security Guard",
-        "Hospitality & Catering",
-      ],
+      jobs: globalOverseasJobs,
       salary: "$900 - $1,500 per month",
       processingFeeDisplay:
         "$2,400 Total — 25% Now: $600 | 75% After Starting Work: $1,800",
@@ -586,17 +492,7 @@ export default function ApplicationForm() {
     },
     "Qatar 🇶🇦": {
       totalPackageUSD: 2300,
-      jobs: [
-        "Driver",
-        "Truck Driver",
-        "Delivery Rider",
-        "Bike Rider",
-        "Cleaning Personnel",
-        "Housekeeper",
-        "Janitor",
-        "Security Guard",
-        "General Laborer",
-      ],
+      jobs: globalOverseasJobs,
       salary: "$850 - $1,400 per month",
       processingFeeDisplay:
         "$2,300 Total — 25% Now: $575 | 75% After Starting Work: $1,725",
@@ -617,17 +513,7 @@ export default function ApplicationForm() {
     },
     "Kuwait 🇰🇼 (New Sponsorship Update)": {
       totalPackageUSD: 1400,
-      jobs: [
-        "Security Guard",
-        "Cleaning Personnel",
-        "Delivery Rider",
-        "Bike Rider",
-        "Housekeeper",
-        "Janitor",
-        "Driver",
-        "Truck Driver",
-        "General Laborer",
-      ],
+      jobs: globalOverseasJobs,
       salary: "150 KD (~$490/mo + tips)",
       processingFeeDisplay:
         "$1,400 Total — 25% Now: $350 | 75% After Starting Work: $1,050",
@@ -647,16 +533,7 @@ export default function ApplicationForm() {
     },
     "Bahrain 🇧🇭": {
       totalPackageUSD: 2000,
-      jobs: [
-        "Driver",
-        "Truck Driver",
-        "Delivery Rider",
-        "Cleaning Personnel",
-        "Housekeeper",
-        "Janitor",
-        "Security Guard",
-        "General Laborer",
-      ],
+      jobs: globalOverseasJobs,
       salary: "$750 - $1,200 per month",
       processingFeeDisplay:
         "$2,000 Total — 25% Now: $500 | 75% After Starting Work: $1,500",
@@ -677,16 +554,7 @@ export default function ApplicationForm() {
     },
     "Oman 🇴🇲": {
       totalPackageUSD: 2000,
-      jobs: [
-        "Driver",
-        "Truck Driver",
-        "Delivery Rider",
-        "Cleaning Personnel",
-        "Housekeeper",
-        "Janitor",
-        "Security Guard",
-        "General Laborer",
-      ],
+      jobs: globalOverseasJobs,
       salary: "$750 - $1,250 per month",
       processingFeeDisplay:
         "$2,000 Total — 25% Now: $500 | 75% After Starting Work: $1,500",
@@ -709,15 +577,7 @@ export default function ApplicationForm() {
     // --- NORTH AMERICA, OCEANIA & ASIA ---
     "Canada 🇨🇦": {
       totalPackageUSD: 6800,
-      jobs: [
-        "Truck Driver",
-        "Healthcare / Care Worker",
-        "Cleaning Personnel",
-        "Housekeeper",
-        "Delivery Rider",
-        "Driver",
-        "General Laborer",
-      ],
+      jobs: globalOverseasJobs,
       salary: "$3,000 - $4,200 per month",
       processingFeeDisplay:
         "$6,800 Total — 25% Now: $1,700 | 75% After Starting Work: $5,100",
@@ -738,14 +598,7 @@ export default function ApplicationForm() {
     },
     "Australia 🇦🇺": {
       totalPackageUSD: 6600,
-      jobs: [
-        "Truck Driver",
-        "Cleaning Personnel",
-        "Housekeeper",
-        "Delivery Rider",
-        "Driver",
-        "General Laborer",
-      ],
+      jobs: globalOverseasJobs,
       salary: "$3,100 - $4,300 per month",
       processingFeeDisplay:
         "$6,600 Total — 25% Now: $1,650 | 75% After Starting Work: $4,950",
@@ -766,15 +619,7 @@ export default function ApplicationForm() {
     },
     "Turkey 🇹🇷": {
       totalPackageUSD: 2900,
-      jobs: [
-        "Delivery Rider",
-        "Driver",
-        "Truck Driver",
-        "Cleaning Personnel",
-        "Housekeeper",
-        "General Laborer",
-        "Hospitality & Catering",
-      ],
+      jobs: globalOverseasJobs,
       salary: "$1,100 - $1,700 per month",
       processingFeeDisplay:
         "$2,900 Total — 25% Now: $725 | 75% After Starting Work: $2,175",
@@ -795,15 +640,7 @@ export default function ApplicationForm() {
     },
     "Japan 🇯🇵": {
       totalPackageUSD: 4900,
-      jobs: [
-        "Cleaning Personnel",
-        "Housekeeper",
-        "Driver",
-        "Truck Driver",
-        "Delivery Rider",
-        "General Laborer",
-        "Agriculture / Factory",
-      ],
+      jobs: globalOverseasJobs,
       salary: "$2,100 - $2,900 per month",
       processingFeeDisplay:
         "$4,900 Total — 25% Now: $1,225 | 75% After Starting Work: $3,675",
@@ -824,15 +661,7 @@ export default function ApplicationForm() {
     },
     "South Korea 🇰🇷": {
       totalPackageUSD: 4500,
-      jobs: [
-        "General Laborer",
-        "Truck Driver",
-        "Driver",
-        "Cleaning Personnel",
-        "Housekeeper",
-        "Delivery Rider",
-        "Agriculture / Factory",
-      ],
+      jobs: globalOverseasJobs,
       salary: "$2,000 - $2,700 per month",
       processingFeeDisplay:
         "$4,500 Total — 25% Now: $1,125 | 75% After Starting Work: $3,375",
@@ -1467,7 +1296,7 @@ export default function ApplicationForm() {
                 value={formData.currentOccupation}
                 onChange={handleInputChange}
                 className="w-full border-b border-slate-200 py-2 focus:border-[#062148] outline-none text-slate-800 font-bold"
-                placeholder="e.g. Driver, Technician, Trader"
+                placeholder="e.g. Welder, Farmer, Mason, Laundry, Driver"
                 required
               />
             </div>
@@ -1565,9 +1394,10 @@ export default function ApplicationForm() {
               <div className="bg-white border-2 border-amber-100 p-6 rounded-2xl space-y-6 shadow-sm">
                 <div>
                   <label className="block text-[10px] font-black text-[#062148] uppercase mb-3 tracking-wider">
-                    Select Available Position for {formData.destination}:
+                    Select Available Position for {formData.destination} (
+                    {activeDestination.jobs.length} Roles Available):
                   </label>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3 max-h-96 overflow-y-auto pr-1">
                     {activeDestination.jobs.map((job) => (
                       <label
                         key={job}
