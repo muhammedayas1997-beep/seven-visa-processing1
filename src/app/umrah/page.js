@@ -1,6 +1,6 @@
 "use client";
 import React, { useState, useEffect, useRef } from "react";
-import { db } from "../lib/firebase";
+import { db } from "../../lib/firebase";
 import {
   collection,
   query,
@@ -10,14 +10,14 @@ import {
   serverTimestamp,
 } from "firebase/firestore";
 
-// Standardized Direct Relative Paths
-import Navbar from "../components/Navbar";
-import Testimonials from "../components/Testimonials";
-import ApplicationForm from "../components/ApplicationForm";
-import VisitVisaForm from "../components/VisitVisaForm";
-import StudyVisaForm from "../components/StudyVisaForm";
-import FlightBookingForm from "../components/FlightBookingForm";
-import AdditionalPaymentForm from "../components/AdditionalPaymentForm";
+// Two levels up from src/app/umrah to src/components
+import Navbar from "../../components/Navbar";
+import Testimonials from "../../components/Testimonials";
+import ApplicationForm from "../../components/ApplicationForm";
+import VisitVisaForm from "../../components/VisitVisaForm";
+import StudyVisaForm from "../../components/StudyVisaForm";
+import FlightBookingForm from "../../components/FlightBookingForm";
+import AdditionalPaymentForm from "../../components/AdditionalPaymentForm";
 
 const PROCESS_STEPS = [
   {
