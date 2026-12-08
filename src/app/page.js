@@ -11,6 +11,7 @@ import VisitVisaForm from "../components/VisitVisaForm";
 import StudyVisaForm from "../components/StudyVisaForm";
 import FlightBookingForm from "../components/FlightBookingForm";
 import AdditionalPaymentForm from "../components/AdditionalPaymentForm";
+import Link from "next/link";
 
 const PROCESS_STEPS = [
   {
@@ -120,6 +121,7 @@ const OVERVIEW_CARDS = [
       "Dedicated Umrah visa file processing, passport & travel window verification, application tracking, and instant receipt guidance.",
     ctaLabel: "OPEN UMRAH FILE →",
     targetTab: "umrah-visa",
+    href: "/umrah",
     theme: {
       cardClass:
         "bg-[#062148] text-white border-2 border-[#b48629] hover:border-amber-300",
@@ -907,13 +909,22 @@ export default function Home() {
                     )}
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => openPortal(card.targetTab)}
-                    className={`${card.theme.ctaBtnClass} font-bold py-3.5 px-5 rounded-2xl text-sm transition cursor-pointer text-center`}
-                  >
-                    {card.ctaLabel}
-                  </button>
+                  {card.href ? (
+                    <Link
+                      href={card.href}
+                      className={`${card.theme.ctaBtnClass} font-bold py-3.5 px-5 rounded-2xl text-sm transition cursor-pointer text-center block`}
+                    >
+                      {card.ctaLabel}
+                    </Link>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => openPortal(card.targetTab)}
+                      className={`${card.theme.ctaBtnClass} font-bold py-3.5 px-5 rounded-2xl text-sm transition cursor-pointer text-center`}
+                    >
+                      {card.ctaLabel}
+                    </button>
+                  )}
                 </div>
               );
             })}
