@@ -118,47 +118,111 @@ const LEGAL_AND_ABOUT_CONTENT = {
   },
 };
 
-const UMRAH_VISA_TIERS = [
+const NORMAL_UMRAH_VISA_TIERS = [
   {
     id: "umrah-standard",
+    category: "Normal Umrah",
     tierLabel: "TIER 01 • NORMAL STANDARD",
     title: "Standard Normal Umrah Visa",
     marketPriceUsd: 340,
     discountPercent: 10,
     processingTime: "3–5 Working Days",
     minApplicants: 1,
+    defaultWindow: "Normal Umrah Window (Any Month)",
     note: "Normal year-round Umrah Visa processing only (No flight ticket or hotel included)",
   },
   {
     id: "umrah-express",
+    category: "Normal Umrah",
     tierLabel: "TIER 02 • NORMAL EXPRESS",
     title: "Express Priority Normal Umrah Visa",
     marketPriceUsd: 395,
     discountPercent: 12,
     processingTime: "24–72 Hours (Priority)",
     minApplicants: 1,
+    defaultWindow: "Normal Umrah Window (Any Month)",
     note: "Priority Normal Umrah Visa processing only (No flight ticket or hotel included)",
   },
   {
     id: "umrah-family",
+    category: "Normal Umrah",
     tierLabel: "TIER 03 • NORMAL FAMILY (2–4)",
     title: "Family Normal Umrah Visa Package",
     marketPriceUsd: 330,
     discountPercent: 14,
     processingTime: "2–4 Working Days",
     minApplicants: 2,
+    defaultWindow: "Normal Umrah Window (Any Month)",
     note: "Per-applicant Normal Umrah Visa rate for 2–4 pilgrims (Visa only)",
   },
   {
     id: "umrah-group",
+    category: "Normal Umrah",
     tierLabel: "TIER 04 • NORMAL GROUP (5+)",
     title: "Group Normal Umrah Visa Package",
     marketPriceUsd: 320,
     discountPercent: 15,
     processingTime: "2–4 Working Days",
     minApplicants: 5,
+    defaultWindow: "Normal Umrah Window (Any Month)",
     note: "Per-applicant Normal Umrah Visa batch rate for 5+ pilgrims (Visa only)",
   },
+];
+
+const RAMADAN_UMRAH_VISA_TIERS = [
+  {
+    id: "ramadan-first-10",
+    category: "Ramadan Umrah",
+    tierLabel: "RAMADAN 01 • FIRST 10 DAYS",
+    title: "Ramadan First 10 Days Umrah Visa",
+    marketPriceUsd: 420,
+    discountPercent: 10,
+    processingTime: "2–4 Working Days",
+    minApplicants: 1,
+    defaultWindow: "First 10 Days of Ramadan",
+    note: "Ramadan Umrah Visa processing for 1st–10th Ramadan (No flight ticket or hotel included)",
+  },
+  {
+    id: "ramadan-middle-10",
+    category: "Ramadan Umrah",
+    tierLabel: "RAMADAN 02 • MIDDLE 10 DAYS",
+    title: "Ramadan Middle 10 Days Umrah Visa",
+    marketPriceUsd: 450,
+    discountPercent: 12,
+    processingTime: "24–72 Hours",
+    minApplicants: 1,
+    defaultWindow: "Middle 10 Days of Ramadan",
+    note: "Ramadan Umrah Visa processing for 11th–20th Ramadan (No flight ticket or hotel included)",
+  },
+  {
+    id: "ramadan-last-10",
+    category: "Ramadan Umrah",
+    tierLabel: "RAMADAN 03 • LAST 10 (ITIKAF)",
+    title: "Ramadan Last 10 Days (Itikaf) Umrah Visa",
+    marketPriceUsd: 495,
+    discountPercent: 12,
+    processingTime: "24–48 Hours (Peak Season)",
+    minApplicants: 1,
+    defaultWindow: "Last 10 Days of Ramadan (Itikaf)",
+    note: "Peak Ramadan Last 10 Days / Laylatul Qadr & Itikaf visa desk (Visa only)",
+  },
+  {
+    id: "ramadan-full-family",
+    category: "Ramadan Umrah",
+    tierLabel: "RAMADAN 04 • FULL / FAMILY",
+    title: "Ramadan Full Window & Family Umrah Visa",
+    marketPriceUsd: 465,
+    discountPercent: 15,
+    processingTime: "2–4 Working Days",
+    minApplicants: 2,
+    defaultWindow: "Full Ramadan Window",
+    note: "Per-applicant Ramadan Umrah Visa rate for families & groups (Visa only)",
+  },
+];
+
+const ALL_UMRAH_VISA_TIERS = [
+  ...NORMAL_UMRAH_VISA_TIERS,
+  ...RAMADAN_UMRAH_VISA_TIERS,
 ];
 
 function formatUsd(amount) {
@@ -214,7 +278,7 @@ function loadPaystackInlineScript() {
 function createReceiptDownloadText(rcp) {
   return [
     "==========================================================",
-    "SEVEN VISA PROCESSING — OFFICIAL NORMAL UMRAH VISA RECEIPT",
+    "SEVEN VISA PROCESSING — OFFICIAL UMRAH VISA RECEIPT",
     "==========================================================",
     `Receipt Number : ${rcp.receiptNumber}`,
     `Application Ref: ${rcp.referenceId}`,
@@ -223,6 +287,7 @@ function createReceiptDownloadText(rcp) {
     `Paystack Ref   : ${rcp.paymentReference}`,
     `Paid Date/Time : ${rcp.paidAtDisplay}`,
     "----------------------------------------------------------",
+    `Package Mode   : ${rcp.packageMode}`,
     `Package Tier   : ${rcp.tierTitle} (${rcp.discountPercent}% OFF)`,
     `Service Type   : ${rcp.serviceType}`,
     `Applicants     : ${rcp.applicantsCount}`,
@@ -246,6 +311,7 @@ function createReceiptDownloadText(rcp) {
 }
 
 function UmrahVisaFileDesk() {
+  const [packageMode, setPackageMode] = useState("Normal Umrah");
   const [selectedTierId, setSelectedTierId] = useState("umrah-express");
   const [applicantCount, setApplicantCount] = useState(1);
   const [usdToNgnRate, setUsdToNgnRate] = useState(1600);
@@ -266,8 +332,13 @@ function UmrahVisaFileDesk() {
   const [savedApp, setSavedApp] = useState(null);
   const [receipt, setReceipt] = useState(null);
 
+  const visibleTiers =
+    packageMode === "Ramadan Umrah"
+      ? RAMADAN_UMRAH_VISA_TIERS
+      : NORMAL_UMRAH_VISA_TIERS;
+
   const activeTier =
-    UMRAH_VISA_TIERS.find((t) => t.id === selectedTierId) || UMRAH_VISA_TIERS[0];
+    ALL_UMRAH_VISA_TIERS.find((t) => t.id === selectedTierId) || visibleTiers[0];
 
   const effectiveCount = Math.max(
     activeTier.minApplicants,
@@ -290,11 +361,29 @@ function UmrahVisaFileDesk() {
   const totalPayableNgn = convertUsdToNgn(totalPayableUsd, activeRate);
   const totalSavedNgn = convertUsdToNgn(totalSavedUsd, activeRate);
 
+  const handleSwitchMode = (mode) => {
+    setPackageMode(mode);
+    const nextList =
+      mode === "Ramadan Umrah"
+        ? RAMADAN_UMRAH_VISA_TIERS
+        : NORMAL_UMRAH_VISA_TIERS;
+    const firstTier = nextList[0];
+    setSelectedTierId(firstTier.id);
+    setApplicantCount((prev) =>
+      Math.max(firstTier.minApplicants, Number(prev) || 1)
+    );
+    setTravelWindow(firstTier.defaultWindow);
+  };
+
   const handleSelectTier = (tier) => {
+    setPackageMode(tier.category);
     setSelectedTierId(tier.id);
     setApplicantCount((prev) =>
       Math.max(tier.minApplicants, Number(prev) || 1)
     );
+    if (tier.defaultWindow) {
+      setTravelWindow(tier.defaultWindow);
+    }
   };
 
   const handleSubmitApplication = async (e) => {
@@ -305,8 +394,9 @@ function UmrahVisaFileDesk() {
     const refId = `UMR-APP-${Math.floor(100000 + Math.random() * 900000)}`;
     const payload = {
       referenceId: refId,
-      desk: "Normal Umrah Visa Application Desk",
-      serviceType: "Normal Umrah Visa Processing Only (No Flight Ticket)",
+      desk: `${packageMode} Visa Application Desk`,
+      packageMode,
+      serviceType: `${packageMode} Visa Processing Only (No Flight Ticket)`,
       tierId: activeTier.id,
       tierTitle: activeTier.title,
       discountPercent: activeTier.discountPercent,
@@ -359,7 +449,7 @@ function UmrahVisaFileDesk() {
       paymentMethod: gatewayLabel,
       paymentReference: payRefValue,
       paymentStatus: "PAID & VERIFIED",
-      status: "Paid via Paystack — Normal Umrah Visa Processing Active",
+      status: `Paid via Paystack — ${savedApp.packageMode} Visa Processing Active`,
       paidAtDisplay: new Date().toLocaleString("en-NG"),
     };
 
@@ -473,26 +563,49 @@ function UmrahVisaFileDesk() {
     <div className="space-y-6">
       <div className="bg-[#062148] text-white p-5 rounded-2xl border-l-4 border-[#b48629]">
         <div className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
-          NORMAL UMRAH VISA FILE DESK (USD PRICED • AUTO CONVERTED TO NGN FOR PAYSTACK)
+          NORMAL &amp; RAMADAN UMRAH VISA FILE DESK (USD PRICED • AUTO CONVERTED TO NGN FOR PAYSTACK)
         </div>
         <h3 className="text-xl font-black mt-1">
-          Normal Umrah Visa Application, USD → NGN Converter &amp; Receipt Desk
+          Normal &amp; Ramadan Umrah Visa Application, USD → NGN Converter &amp; Receipt Desk
         </h3>
         <p className="text-xs text-slate-300 mt-1">
-          All Normal Umrah Visa packages are priced in <strong>USD ($)</strong> and
-          automatically converted to <strong>Naira (₦)</strong> for{" "}
-          <strong>Paystack</strong> checkout and instant{" "}
-          <strong>Receipt Download</strong>.
+          Switch between <strong>Normal Umrah</strong> and{" "}
+          <strong>Ramadan Umrah</strong> packages. All rates are priced in{" "}
+          <strong>USD ($)</strong> and automatically converted to{" "}
+          <strong>Naira (₦)</strong> for <strong>Paystack</strong> checkout and
+          instant <strong>Receipt Download</strong>.
         </p>
       </div>
 
-      {/* USD -> NGN Exchange Rate Converter Bar */}
-      <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="text-xs text-slate-700 space-y-0.5">
-          <div className="font-black uppercase text-[#062148]">
-            USD TO NAIRA (₦) CONVERSION FORMULA
-          </div>
-          <div>
+      {/* Normal vs Ramadan Switcher + USD -> NGN Exchange Rate Converter Bar */}
+      <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => handleSwitchMode("Normal Umrah")}
+            className={`px-4 py-2 rounded-xl text-xs font-extrabold uppercase tracking-wider transition cursor-pointer ${
+              packageMode === "Normal Umrah"
+                ? "bg-[#062148] text-[#b48629]"
+                : "bg-white text-slate-700 border border-slate-300 hover:bg-slate-100"
+            }`}
+          >
+            Normal Umrah Packages
+          </button>
+          <button
+            type="button"
+            onClick={() => handleSwitchMode("Ramadan Umrah")}
+            className={`px-4 py-2 rounded-xl text-xs font-extrabold uppercase tracking-wider transition cursor-pointer ${
+              packageMode === "Ramadan Umrah"
+                ? "bg-[#b48629] text-[#062148]"
+                : "bg-white text-slate-700 border border-slate-300 hover:bg-slate-100"
+            }`}
+          >
+            Ramadan Umrah Packages 🌙
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between lg:justify-end gap-4">
+          <div className="text-xs text-slate-700">
             <strong>NGN Total</strong> ={" "}
             <span className="font-mono">{formatUsd(totalPayableUsd)}</span> ×{" "}
             <span className="font-mono">
@@ -503,27 +616,27 @@ function UmrahVisaFileDesk() {
               {formatNgn(totalPayableNgn)}
             </strong>
           </div>
-        </div>
 
-        <div className="flex items-center gap-2">
-          <label className="text-[11px] font-bold uppercase text-slate-600 whitespace-nowrap">
-            Rate (₦ / $1):
-          </label>
-          <input
-            type="number"
-            min={500}
-            max={5000}
-            step={1}
-            value={usdToNgnRate}
-            onChange={(e) => setUsdToNgnRate(e.target.value)}
-            className="w-28 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-[#062148]"
-          />
+          <div className="flex items-center gap-2">
+            <label className="text-[11px] font-bold uppercase text-slate-600 whitespace-nowrap">
+              Rate (₦ / $1):
+            </label>
+            <input
+              type="number"
+              min={500}
+              max={5000}
+              step={1}
+              value={usdToNgnRate}
+              onChange={(e) => setUsdToNgnRate(e.target.value)}
+              className="w-28 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-[#062148]"
+            />
+          </div>
         </div>
       </div>
 
-      {/* Normal Umrah Tier Cards in USD ($) with NGN Conversion */}
+      {/* Tier Cards in USD ($) with NGN Conversion */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {UMRAH_VISA_TIERS.map((tier) => {
+        {visibleTiers.map((tier) => {
           const discountedUsd = getDiscountedUsdUnitPrice(
             tier.marketPriceUsd,
             tier.discountPercent
@@ -533,7 +646,7 @@ function UmrahVisaFileDesk() {
             tier.marketPriceUsd,
             activeRate
           );
-          const isSelected = tier.id === selectedTierId;
+          const isSelected = tier.id === activeTier.id;
 
           return (
             <div
@@ -598,7 +711,7 @@ function UmrahVisaFileDesk() {
           <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
             <div>
               <div className="text-xs font-bold uppercase text-amber-700">
-                SELECTED PACKAGE: {activeTier.title}
+                SELECTED PACKAGE ({packageMode}): {activeTier.title}
               </div>
               <div className="text-sm font-black text-[#062148]">
                 Total ({effectiveCount} applicant(s)):{" "}
@@ -642,7 +755,7 @@ function UmrahVisaFileDesk() {
 
             <div>
               <label className="block text-xs font-bold uppercase text-slate-700 mb-1">
-                Normal Umrah Travel Window
+                Normal / Ramadan Travel Window
               </label>
               <select
                 value={travelWindow}
@@ -664,6 +777,16 @@ function UmrahVisaFileDesk() {
                 <option value="Q4 Normal Umrah Schedule">
                   Q4 Normal Umrah Schedule
                 </option>
+                <option value="First 10 Days of Ramadan">
+                  First 10 Days of Ramadan
+                </option>
+                <option value="Middle 10 Days of Ramadan">
+                  Middle 10 Days of Ramadan
+                </option>
+                <option value="Last 10 Days of Ramadan (Itikaf)">
+                  Last 10 Days of Ramadan (Itikaf)
+                </option>
+                <option value="Full Ramadan Window">Full Ramadan Window</option>
               </select>
             </div>
           </div>
@@ -791,7 +914,7 @@ function UmrahVisaFileDesk() {
           >
             {submitting
               ? "Submitting Umrah File..."
-              : `Submit Umrah Application (${formatUsd(totalPayableUsd)} ≈ ${formatNgn(totalPayableNgn)})`}
+              : `Submit ${packageMode} Application (${formatUsd(totalPayableUsd)} ≈ ${formatNgn(totalPayableNgn)})`}
           </button>
         </form>
       )}
