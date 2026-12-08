@@ -1,78 +1,163 @@
 "use client";
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
+import { db } from "../lib/firebase";
+import {
+  collection,
+  query,
+  orderBy,
+  getDocs,
+  addDoc,
+  serverTimestamp,
+} from "firebase/firestore";
 
-const RAMADAN_VISA_TIERS = [
+// Standardized Direct Relative Paths
+import Navbar from "../components/Navbar";
+import Testimonials from "../components/Testimonials";
+import ApplicationForm from "../components/ApplicationForm";
+import VisitVisaForm from "../components/VisitVisaForm";
+import StudyVisaForm from "../components/StudyVisaForm";
+import FlightBookingForm from "../components/FlightBookingForm";
+import AdditionalPaymentForm from "../components/AdditionalPaymentForm";
+
+const PROCESS_STEPS = [
   {
-    id: "ramadan-standard",
-    code: "RMZ-T1",
-    badge: "RAMADAN TIER 1 • 10% OFF",
-    title: "Ramadan Standard Visa",
-    subtitle: "Individual Ramadan Umrah visa processing (Visa only).",
+    step: "01",
+    title: "Submit Form & Payment",
+    desc: "Complete your selected application or booking form and make payment. Your email becomes your login user and credentials are sent automatically.",
+  },
+  {
+    step: "02",
+    title: "Document & Offer Processing",
+    desc: "Our team verifies requirements, issues documentation or company offer terms, and updates your file status in the portal.",
+  },
+  {
+    step: "03",
+    title: "Approval & Travel Prep",
+    desc: "Receive visa, admission, or flight confirmation guidance, travel schedule details, and pre-departure readiness support.",
+  },
+  {
+    step: "04",
+    title: "Arrival & Handover",
+    desc: "Arrive at your destination with structured onboarding, employer connection where applicable, and clear balance/passport terms.",
+  },
+];
+
+const GALLERY_FILTERS = [
+  "All",
+  "Approved Visa",
+  "Offer Letter",
+  "Success Traveler",
+];
+
+const SUCCESS_METRICS = [
+  {
+    id: "visa-approval",
+    percentage: "98%",
+    barWidth: "98%",
+    label: "Visa & File Approval Rate",
+    sublabel: "Structured documentation & embassy readiness",
+    accentClass: "text-emerald-400",
+    barClass: "bg-emerald-400",
+  },
+  {
+    id: "job-placement",
+    percentage: "100%",
+    barWidth: "100%",
+    label: "Job Placement Guarantee",
+    sublabel: "Direct placement & employer handover upon arrival",
+    accentClass: "text-[#b48629]",
+    barClass: "bg-[#b48629]",
+  },
+  {
+    id: "scholarship-success",
+    percentage: "96%",
+    barWidth: "96%",
+    label: "Scholarship & Admission Track",
+    sublabel: "First Degree & Master's university matching",
+    accentClass: "text-amber-300",
+    barClass: "bg-amber-300",
+  },
+  {
+    id: "flight-fulfillment",
+    percentage: "99%",
+    barWidth: "99%",
+    label: "Flight & Travel Fulfillment",
+    sublabel: "Verified routes, schedules & instant booking receipts",
+    accentClass: "text-sky-300",
+    barClass: "bg-sky-300",
+  },
+];
+
+const LEGAL_AND_ABOUT_CONTENT = {
+  about: {
+    badge: "ABOUT OUR ORGANIZATION",
+    title: "About Us — Global Mobility, Scholarships & Travel Solutions",
+    paragraphs: [
+      "We operate a structured international mobility, overseas work placement, First Degree and Master's scholarship guidance, visit visa processing, Umrah visa processing, and flight booking platform built to connect applicants with clear procedures and transparent milestones.",
+      "For work visa and job placement applicants, our system uses a clear 25% direct upfront payment, a 100% job placement guarantee, an Offer Letter issued by our company upon hiring, direct connection with the actual hiring company after arrival in the destination country, and safe custody of the applicant's International Passport upon arrival until the remaining 75% balance is paid in full.",
+      "Office Address: 5763 Dundas St W #325, Etobicoke, ON M9B 1B9, Canada • WhatsApp: +1 (236) 705-5958 • Sample Email: info@sevenvisaprocessing.com.",
+    ],
+  },
+  terms: {
+    badge: "TERMS & CONDITIONS",
+    title: "Terms & Conditions — Service Rules, Payments & Handover Terms",
+    paragraphs: [
+      "1. Work Visa & Job Placement Terms: Applicants pay 25% directly upfront with a 100% job placement guarantee. Our company issues the Offer Letter on the basis that our company has hired the applicant, and after arrival in the destination country, connects the applicant with the actual hiring company. Upon arrival in the destination country, our company holds the applicant's International Passport until the remaining 75% balance is fully paid, after which the International Passport is handed over.",
+      "2. Accuracy, Eligibility & Compliance: All personal, passport, academic, health, criminal-record, and financial information submitted must be genuine and accurate. Any false declaration, forged document, or breach of immigration or labor laws may result in file cancellation or suspension.",
+      "3. Umrah Visas, Scholarships, Visit Visas & Flights: Umrah visa applications cover visa processing only unless explicitly stated otherwise, require valid passport and vaccination compliance, and depend on Saudi visa issuance rules. University admission and scholarship awards depend on institutional criteria and intake windows; visa decisions rest with relevant embassies or immigration authorities; flight tickets must match exact International Passport names and follow airline fare and baggage rules.",
+    ],
+  },
+  privacy: {
+    badge: "PRIVACY POLICY",
+    title: "Privacy Policy — Data Protection, Storage & Confidentiality",
+    paragraphs: [
+      "1. Information We Collect: We collect contact details, passport and application records, academic or employment details, payment references, and portal credentials strictly to process visa, Umrah, scholarship, travel, or flight requests and provide case updates.",
+      "2. How Information Is Used & Shared: Applicant information is used to prepare and track applications, issue portal access, coordinate employer or institution placement where applicable, and maintain audit records. We do not sell personal data to unauthorized third parties.",
+      "3. Data Security & Inquiries: We apply technical and administrative safeguards to protect submitted records. For privacy requests or updates, contact us via WhatsApp at +1 (236) 705-5958 or email at info@sevenvisaprocessing.com.",
+    ],
+  },
+};
+
+const UMRAH_VISA_TIERS = [
+  {
+    id: "umrah-standard",
+    tierLabel: "TIER 01 • STANDARD",
+    title: "Standard Umrah Visa",
     marketPriceNgn: 500000,
     discountPercent: 10,
     processingTime: "3–5 Working Days",
-    stayWindow: "Up to 30 Days (Ramadan Window)",
     minApplicants: 1,
-    perks: [
-      "Official Saudi Ramadan Umrah Visa filing",
-      "Mandatory visa medical/travel insurance included",
-      "Passport & document eligibility check",
-      "Application tracking ID & WhatsApp desk support",
-    ],
+    note: "Standard Umrah Visa processing only (No flight ticket or hotel included)",
   },
   {
-    id: "ramadan-express",
-    code: "RMZ-T2",
-    badge: "FAST-TRACK TIER 2 • 12% OFF",
-    title: "Ramadan Express Visa",
-    subtitle: "Priority submission for tight Ramadan schedules.",
+    id: "umrah-express",
+    tierLabel: "TIER 02 • EXPRESS",
+    title: "Express Priority Umrah Visa",
     marketPriceNgn: 580000,
     discountPercent: 12,
     processingTime: "24–72 Hours (Priority)",
-    stayWindow: "Up to 30 Days (Ramadan Window)",
     minApplicants: 1,
-    perks: [
-      "Priority file verification & fast-track submission",
-      "Official Saudi Ramadan Umrah Visa filing",
-      "Mandatory visa medical/travel insurance included",
-      "Direct status updates & priority support",
-    ],
+    note: "Fast-track Umrah Visa processing only (No flight ticket or hotel included)",
   },
   {
-    id: "ramadan-family",
-    code: "RMZ-T3",
-    badge: "FAMILY TIER 3 • 14% OFF",
-    title: "Ramadan Family Visa",
-    subtitle: "Linked Ramadan visa batch for 2–4 applicants.",
+    id: "umrah-family",
+    tierLabel: "TIER 03 • FAMILY (2–4)",
+    title: "Family Umrah Visa Package",
     marketPriceNgn: 490000,
     discountPercent: 14,
     processingTime: "2–4 Working Days",
-    stayWindow: "Up to 30 Days (Ramadan Window)",
     minApplicants: 2,
-    perks: [
-      "Discounted per-applicant rate (2–4 travelers)",
-      "Coordinated family application batch handling",
-      "Mandatory visa medical/travel insurance included",
-      "Unified batch reference & printable receipt",
-    ],
+    note: "Per-applicant Umrah Visa rate for 2–4 pilgrims (Visa processing only)",
   },
   {
-    id: "ramadan-group",
-    code: "RMZ-T4",
-    badge: "GROUP TIER 4 • 15% OFF",
-    title: "Ramadan Group Visa",
-    subtitle: "Structured group visa batch for 5+ applicants.",
+    id: "umrah-group",
+    tierLabel: "TIER 04 • GROUP (5+)",
+    title: "Group Umrah Visa Package",
     marketPriceNgn: 480000,
     discountPercent: 15,
     processingTime: "2–4 Working Days",
-    stayWindow: "Up to 30 Days (Ramadan Window)",
     minApplicants: 5,
-    perks: [
-      "Best per-applicant rate for 5+ travelers",
-      "Dedicated batch coordinator & file audit",
-      "Mandatory visa medical/travel insurance included",
-      "Group submission & printable official receipt",
-    ],
+    note: "Per-applicant Umrah Visa batch rate for 5+ pilgrims (Visa processing only)",
   },
 ];
 
@@ -81,61 +166,311 @@ function formatNgn(amount) {
 }
 
 function getDiscountedUnitPrice(marketPrice, discountPercent) {
-  const discountAmount = Math.round((marketPrice * discountPercent) / 100 / 1000) * 1000;
+  const discountAmount =
+    Math.round((marketPrice * discountPercent) / 100 / 1000) * 1000;
   return marketPrice - discountAmount;
 }
 
-/**
- * Optional Firestore / Backend persistence hook.
- * If you pass `firestoreDb` (from firebase/firestore) or `apiEndpoint`, it saves directly.
- */
-async function persistUmrahApplication(payload, firestoreDb, apiEndpoint) {
-  if (firestoreDb) {
-    const { collection, addDoc, serverTimestamp } = await import("firebase/firestore");
-    await addDoc(collection(firestoreDb, "ramadan_umrah_visas"), {
-      ...payload,
-      createdAt: serverTimestamp(),
-    });
-  }
+const OVERVIEW_CARDS = [
+  {
+    id: "umrah-visa-application",
+    badge: "UMRAH VISA DESK • VISA ONLY",
+    title: "UMRAH VISA APPLICATION",
+    summary:
+      "Full Umrah Visa application portal across Standard, Express, Family, and Group tiers (including Ramadan travel windows), 10%–15% discount, direct database storage, and instant Print Receipt.",
+    ctaLabel: "OPEN UMRAH VISA APPLICATION →",
+    targetTab: "umrah-visa",
+    theme: {
+      cardClass:
+        "bg-[#062148] text-white border-2 border-[#b48629] hover:border-amber-300",
+      badgeClass: "bg-[#b48629] text-[#062148]",
+      titleClass: "text-amber-300",
+      summaryClass: "text-slate-200",
+      toggleBtnClass:
+        "bg-white/10 hover:bg-white/20 text-amber-300 border border-white/20",
+      panelClass: "bg-[#031126] border border-white/15 text-slate-200",
+      ctaBtnClass: "bg-[#b48629] hover:bg-white text-[#062148]",
+    },
+    rulesTitle:
+      "Umrah Visa Application — Full Rules, Tier Structure (Visa Only), Database & Receipt",
+    sections: [
+      {
+        heading: "1. Full Umrah Visa Processing Scope (Visa Only — No Flight Ticket)",
+        points: [
+          "This portal handles full Umrah Visa applications for pilgrims across Standard, Express, Family, and Group packages, with options for regular Umrah travel windows or Ramadan arrival periods.",
+          "Visa processing only is covered under these packages — international flight tickets and hotel bookings are separate unless booked under dedicated services.",
+        ],
+      },
+      {
+        heading: "2. Passport Verification, Database Submission & Official Receipt",
+        points: [
+          "Applicants submit complete passport details, nationality, travel window, emergency contact details, and Meningitis (ACWY) vaccination status directly to the Firestore database (ramadan_umrah_visas).",
+          "Once payment is confirmed, the portal generates an official numbered receipt ready for immediate printing.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "work-visa",
+    badge: "EMPLOYMENT TRACK",
+    title: "WORK VISA & JOB PLACEMENT",
+    summary:
+      "Overseas job placement, work visa processing, 25% direct payment, 100% job guarantee, and structured passport & employer handover terms.",
+    ctaLabel: "WORK VISA FORM →",
+    targetTab: "fresh-apply",
+    theme: {
+      cardClass:
+        "bg-white border-2 border-slate-100 hover:border-[#062148] text-slate-900",
+      badgeClass: "bg-[#062148] text-white",
+      titleClass: "text-[#062148]",
+      summaryClass: "text-slate-600",
+      toggleBtnClass:
+        "bg-slate-100 hover:bg-amber-100 text-[#062148] border border-slate-200",
+      panelClass: "bg-slate-50 border border-slate-200 text-slate-700",
+      ctaBtnClass:
+        "bg-[#062148] hover:bg-[#b48629] hover:text-[#062148] text-white",
+    },
+    rulesTitle:
+      "Work Visa & Job Placement — Full Rules, Conditions, 25% Direct Payment, 100% Guarantee & Process",
+    sections: [
+      {
+        heading: "1. 25% Direct Payment & 100% Job Placement Guarantee",
+        points: [
+          "Under our work visa and job placement system, the applicant pays 25% directly upfront without any ambiguity or hidden split.",
+          "We provide a 100% job placement guarantee — our company directly places the applicant into a role with zero doubt or uncertainty.",
+        ],
+      },
+      {
+        heading:
+          "2. Offer Letter From Our Company & Handover to the Actual Hiring Company After Arrival",
+        points: [
+          "Within our system, our company issues the Offer Letter to the applicant on the basis that our company has hired them.",
+          "Once the applicant arrives in the destination country, our system connects them directly with the actual hiring company that will take them on for their job.",
+        ],
+      },
+      {
+        heading:
+          "3. Holding the International Passport After Arrival Until the Remaining 75% Balance Is Paid",
+        points: [
+          "When the applicant arrives in the destination country, our company receives and holds their International Passport safely.",
+          "The International Passport is not released until the applicant completes payment of the remaining 75% balance; once the remaining 75% is fully paid, the passport is handed over to the applicant.",
+        ],
+      },
+      {
+        heading: "4. Mandatory Rules & Conditions Before Applying",
+        points: [
+          "All personal, passport, health, criminal-record, and background details provided must be completely truthful, accurate, and consistent with a valid International Passport.",
+          "Any false declaration, forged document, or concealment of material facts may result in file cancellation, rejection, or suspension of processing.",
+          "Applicants must be medically fit for international travel and employment, comply with destination immigration and labor laws, and follow all instructions and schedules provided by our team.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "scholarship",
+    badge: "SCHOLARSHIPS",
+    title: "FIRST DEGREE & MASTER'S",
+    summary:
+      "Scholarship universities for First Degree and Master's, country & school processing fees, instant receipt, and refund.",
+    ctaLabel: "OPEN SCHOLARSHIPS →",
+    targetTab: "study-visa",
+    theme: {
+      cardClass:
+        "bg-[#062148] text-white border-2 border-[#062148] hover:border-[#b48629]",
+      badgeClass: "bg-[#b48629] text-[#062148]",
+      titleClass: "text-white",
+      summaryClass: "text-slate-300",
+      toggleBtnClass:
+        "bg-white/10 hover:bg-white/20 text-amber-300 border border-white/15",
+      panelClass: "bg-[#031126] border border-white/15 text-slate-200",
+      ctaBtnClass: "bg-[#b48629] hover:bg-white text-[#062148]",
+    },
+    rulesTitle:
+      "First Degree & Master's Scholarships — Full Rules, Conditions, Tuition & Admission Terms",
+    sections: [
+      {
+        heading:
+          "1. Degree Track, Country, Scholarship University & Course Selection",
+        points: [
+          "Applicants choose between First Degree or Master's, select a destination country and scholarship-offering university, and pick from the available courses offered by that institution for the selected degree track.",
+          "Each university sets its own admission criteria, academic intake windows, and course availability.",
+        ],
+      },
+      {
+        heading: "2. How Scholarships & Tuition Reductions Work",
+        points: [
+          "Scholarships and tuition waivers depend on academic qualifications, prior transcripts or certificates, application timing, seat availability, and each university's scholarship rules.",
+          "Scholarships generally reduce part of tuition rather than automatically covering 100% of every cost, so applicants and sponsors must plan for remaining tuition, visa fees, living expenses, and accommodation.",
+        ],
+      },
+      {
+        heading: "3. Mandatory Rules & Conditions Before Applying",
+        points: [
+          "All academic transcripts, certificates, English or admission details, and International Passport records must be genuine and accurate.",
+          "Applicants must have a verified sponsor or financial plan capable of supporting study and living requirements in the destination country, and must review processing fee and refund terms before payment.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "visit-visa",
+    badge: "ENTRY & TRAVEL TRACK",
+    title: "VISIT & TOURIST VISAS",
+    summary:
+      "Structured visit and tourist visa filing, supporting document verification, and travel guidance for international visitors.",
+    ctaLabel: "VISIT VISA FORM →",
+    targetTab: "visit-visa",
+    theme: {
+      cardClass:
+        "bg-white border-2 border-slate-100 hover:border-[#062148] text-slate-900",
+      badgeClass: "bg-slate-100 text-[#062148]",
+      titleClass: "text-[#062148]",
+      summaryClass: "text-slate-600",
+      toggleBtnClass:
+        "bg-slate-100 hover:bg-amber-100 text-[#062148] border border-slate-200",
+      panelClass: "bg-slate-50 border border-slate-200 text-slate-700",
+      ctaBtnClass:
+        "bg-[#062148] hover:bg-[#b48629] hover:text-[#062148] text-white",
+    },
+    rulesTitle:
+      "Visit & Tourist Visas — Full Rules, Conditions, Genuine Purpose & Entry Terms",
+    sections: [
+      {
+        heading: "1. Temporary Visit Purpose & Return Compliance",
+        points: [
+          "Visit and tourist visas are strictly for temporary travel such as tourism, family or friend visits, short business meetings, or events — not permanent residence or unauthorized employment.",
+          "Applicants must demonstrate a genuine purpose of travel and clear intent and ties to return home before the permitted stay expires.",
+        ],
+      },
+      {
+        heading: "2. Supporting Documentation & Financial Readiness",
+        points: [
+          "Applicants must provide a valid International Passport, accurate travel dates and itinerary, accommodation or invitation details where applicable, and proof of sufficient funds to cover travel and stay.",
+          "Misrepresentation or incomplete documentation can lead to refusal or immigration penalties.",
+        ],
+      },
+      {
+        heading: "3. Embassy & Immigration Authority Discretion",
+        points: [
+          "Final visa approval or refusal rests solely with the relevant embassy, consulate, or immigration authority of the destination country in accordance with its laws and review procedures.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "flight-booking",
+    badge: "AIRLINE & TICKETING",
+    title: "FLIGHT BOOKING & TICKETS",
+    summary:
+      "Low-fare worldwide flight booking, departure schedules, airline packages, instant receipts, and refund support.",
+    ctaLabel: "BOOK FLIGHT →",
+    targetTab: "flight-booking",
+    theme: {
+      cardClass:
+        "bg-white border-2 border-amber-200/80 hover:border-[#b48629] text-slate-900",
+      badgeClass: "bg-amber-100 text-[#062148]",
+      titleClass: "text-[#062148]",
+      summaryClass: "text-slate-600",
+      toggleBtnClass:
+        "bg-amber-50 hover:bg-amber-100 text-[#062148] border border-amber-200",
+      panelClass: "bg-amber-50/50 border border-amber-200 text-slate-700",
+      ctaBtnClass:
+        "bg-[#b48629] hover:bg-[#062148] text-[#062148] hover:text-white",
+    },
+    rulesTitle:
+      "Flight Booking & Tickets — Full Rules, Conditions, Passenger Name & Fare Rules",
+    sections: [
+      {
+        heading: "1. Exact Passenger Name & Passport Matching",
+        points: [
+          "Every passenger name entered on a flight ticket must match the exact spelling and order on the traveler's valid International Passport.",
+          "Spelling errors, wrong dates of birth, or mismatched passport details can prevent boarding or incur airline reissue fees.",
+        ],
+      },
+      {
+        heading: "2. Schedules, Baggage Allowance & Airline Fare Conditions",
+        points: [
+          "Flight availability, departure and arrival times, layovers, and ticket prices are governed by the selected airline and fare class at the time of booking.",
+          "Baggage allowances, date or route changes, cancellations, and refunds follow the specific airline's fare rules and applicable service terms.",
+        ],
+      },
+      {
+        heading: "3. Pre-Payment Verification",
+        points: [
+          "Passengers must carefully review all flight routes, travel dates, passenger details, and fare rules before completing payment.",
+        ],
+      },
+    ],
+  },
+];
 
-  if (apiEndpoint) {
-    await fetch(apiEndpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-  }
-}
+const DEFAULT_GALLERY_PROOFS = [
+  {
+    id: "sample-1",
+    proofType: "Approved Visa",
+    title: "Approved Work Visa Clearance",
+    country: "United Kingdom",
+    caption: "Issued visa & entry approval for placed worker",
+    imageUrl:
+      "https://images.unsplash.com/photo-1554224155-6726b3ff858f?q=80&w=900",
+  },
+  {
+    id: "sample-2",
+    proofType: "Offer Letter",
+    title: "Confirmed Employment Offer Letter",
+    country: "Canada",
+    caption: "Official offer letter issued prior to placement",
+    imageUrl:
+      "https://images.unsplash.com/photo-1450101499163-c8848c66ca85?q=80&w=900",
+  },
+  {
+    id: "sample-3",
+    proofType: "Success Traveler",
+    title: "Departed & Settled Candidate",
+    country: "Poland",
+    caption: "Successful departure and onboarding into role",
+    imageUrl:
+      "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?q=80&w=900",
+  },
+  {
+    id: "sample-4",
+    proofType: "Approved Visa",
+    title: "Approved Entry & Travel Visa",
+    country: "United States",
+    caption: "Verified visa stamp & travel readiness",
+    imageUrl:
+      "https://images.unsplash.com/photo-1526778548025-fa2f459cd5c1?q=80&w=900",
+  },
+];
 
-export default function RamadanUmrahVisaPortal({ firestoreDb = null, apiEndpoint = "" }) {
-  const [step, setStep] = useState(1);
-  const [selectedTierId, setSelectedTierId] = useState("ramadan-express");
+function UmrahVisaApplicationModule() {
+  const [selectedTierId, setSelectedTierId] = useState("umrah-express");
   const [applicantCount, setApplicantCount] = useState(1);
-
-  // Applicant & Saudi Visa Intake Fields
   const [fullName, setFullName] = useState("");
   const [gender, setGender] = useState("Male");
+  const [dateOfBirth, setDateOfBirth] = useState("");
   const [nationality, setNationality] = useState("Nigeria");
   const [passportNumber, setPassportNumber] = useState("");
   const [passportExpiry, setPassportExpiry] = useState("");
   const [email, setEmail] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
-  const [ramadanArrivalWindow, setRamadanArrivalWindow] = useState("First 10 Days of Ramadan");
-  const [meningitisVaccinated, setMeningitisVaccinated] = useState("Yes");
-  const [acceptedDeclaration, setAcceptedDeclaration] = useState(false);
-
-  // Submission & Payment Receipt State
-  const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState("");
-  const [applicationRecord, setApplicationRecord] = useState(null);
+  const [emergencyContact, setEmergencyContact] = useState("");
+  const [travelPeriod, setTravelPeriod] = useState("Standard Umrah Window");
+  const [meningitisReady, setMeningitisReady] = useState("Yes");
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
+  const [savedApp, setSavedApp] = useState(null);
   const [paymentMethod, setPaymentMethod] = useState("Bank Transfer / Paystack");
-  const [paymentReference, setPaymentReference] = useState("");
-  const [receiptData, setReceiptData] = useState(null);
+  const [paymentRef, setPaymentRef] = useState("");
+  const [receipt, setReceipt] = useState(null);
 
   const activeTier =
-    RAMADAN_VISA_TIERS.find((t) => t.id === selectedTierId) || RAMADAN_VISA_TIERS[0];
+    UMRAH_VISA_TIERS.find((t) => t.id === selectedTierId) || UMRAH_VISA_TIERS[0];
 
-  const effectiveCount = Math.max(activeTier.minApplicants, Number(applicantCount) || 1);
+  const effectiveCount = Math.max(
+    activeTier.minApplicants,
+    Number(applicantCount) || 1
+  );
   const unitDiscounted = getDiscountedUnitPrice(
     activeTier.marketPriceNgn,
     activeTier.discountPercent
@@ -146,24 +481,21 @@ export default function RamadanUmrahVisaPortal({ firestoreDb = null, apiEndpoint
 
   const handleSelectTier = (tier) => {
     setSelectedTierId(tier.id);
-    setApplicantCount((prev) => Math.max(tier.minApplicants, Number(prev) || 1));
+    setApplicantCount((prev) =>
+      Math.max(tier.minApplicants, Number(prev) || 1)
+    );
   };
 
-  const handleApplicationSubmit = async (e) => {
+  const handleSubmitApplication = async (e) => {
     e.preventDefault();
-    setSaveError("");
+    setErrorMsg("");
+    setSubmitting(true);
 
-    if (!acceptedDeclaration) {
-      setSaveError("Please confirm the Ramadan Visa-Only declaration before submitting.");
-      return;
-    }
-
-    setSaving(true);
-    const refCode = `SVP-RMZ-${Math.floor(100000 + Math.random() * 900000)}`;
-    const record = {
-      referenceId: refCode,
-      portal: "Seven Visa Processing — Ramadan Umrah Visa Portal",
-      serviceScope: "Ramadan Umrah Visa Processing Only (No Flight Ticket)",
+    const refId = `UMR-APP-${Math.floor(100000 + Math.random() * 900000)}`;
+    const payload = {
+      referenceId: refId,
+      desk: "Umrah Visa Application Desk",
+      serviceType: "Umrah Visa Processing Only (No Flight Ticket)",
       tierId: activeTier.id,
       tierTitle: activeTier.title,
       discountPercent: activeTier.discountPercent,
@@ -174,65 +506,67 @@ export default function RamadanUmrahVisaPortal({ firestoreDb = null, apiEndpoint
       applicant: {
         fullName,
         gender,
+        dateOfBirth,
         nationality,
         passportNumber,
         passportExpiry,
         email,
         whatsapp,
+        emergencyContact,
       },
-      visaDetails: {
-        ramadanArrivalWindow,
-        meningitisVaccinated,
-        processingTime: activeTier.processingTime,
-        stayWindow: activeTier.stayWindow,
-      },
-      status: "Submitted — Awaiting Payment Confirmation",
-      submittedAtIso: new Date().toISOString(),
+      ramadanWindow: travelPeriod,
+      travelPeriod,
+      meningitisReady,
+      status: "Submitted to Database — Awaiting Payment",
+      createdAt: serverTimestamp(),
     };
 
     try {
-      await persistUmrahApplication(record, firestoreDb, apiEndpoint);
-      setApplicationRecord(record);
-      setStep(4);
+      const docRef = await addDoc(collection(db, "ramadan_umrah_visas"), payload);
+      setSavedApp({
+        ...payload,
+        docId: docRef.id,
+        submittedAtDisplay: new Date().toLocaleString("en-NG"),
+      });
     } catch (err) {
-      setSaveError("Could not save to database automatically. Please try again or contact support.");
+      console.error("Error saving Umrah visa application to Firestore:", err);
+      setErrorMsg(
+        "Unable to submit Umrah visa application to database. Please try again or contact +1 (236) 705-5958."
+      );
     } finally {
-      setSaving(false);
+      setSubmitting(false);
     }
   };
 
-  const handleConfirmPaymentAndGenerateReceipt = async (e) => {
+  const handleIssueReceipt = async (e) => {
     e.preventDefault();
-    if (!applicationRecord) return;
+    if (!savedApp) return;
 
-    const receiptNo = `RCP-${Math.floor(1000000 + Math.random() * 9000000)}`;
-    const finalRef = paymentReference.trim() || `PAY-${Math.floor(100000 + Math.random() * 900000)}`;
+    const receiptNo = `RCP-UMR-${Math.floor(1000000 + Math.random() * 9000000)}`;
+    const finalPayRef =
+      paymentRef.trim() || `PAY-${Math.floor(100000 + Math.random() * 900000)}`;
 
-    const paidRecord = {
-      ...applicationRecord,
+    const paidReceipt = {
+      ...savedApp,
       receiptNumber: receiptNo,
       paymentMethod,
-      paymentReference: finalRef,
-      paymentStatus: "PAID / CONFIRMED",
-      status: "Paid — Queued for Saudi Visa Processing",
-      paidAtFormatted: new Date().toLocaleString("en-NG"),
+      paymentReference: finalPayRef,
+      paymentStatus: "PAID & VERIFIED",
+      status: "Paid — Umrah Visa Processing Active",
+      paidAtDisplay: new Date().toLocaleString("en-NG"),
     };
 
     try {
-      await persistUmrahApplication(
-        {
-          ...paidRecord,
-          eventType: "PAYMENT_RECEIPT_ISSUED",
-        },
-        firestoreDb,
-        apiEndpoint
-      );
-    } catch (_) {
-      // Still allow receipt rendering locally if offline
+      await addDoc(collection(db, "ramadan_umrah_receipts"), {
+        ...paidReceipt,
+        createdAt: serverTimestamp(),
+      });
+    } catch (err) {
+      console.error("Error saving receipt record:", err);
     }
 
-    setApplicationRecord(paidRecord);
-    setReceiptData(paidRecord);
+    setSavedApp(paidReceipt);
+    setReceipt(paidReceipt);
   };
 
   const handlePrintReceipt = () => {
@@ -241,673 +575,865 @@ export default function RamadanUmrahVisaPortal({ firestoreDb = null, apiEndpoint
     }
   };
 
-  const whatsappText = encodeURIComponent(
-    `Assalamu Alaikum Seven Visa Processing,\n` +
-      `Ramadan Umrah Visa (Visa Only) Application:\n` +
-      `• Ref ID: ${applicationRecord?.referenceId || "Pending"}\n` +
-      `• Tier: ${activeTier.title} (${activeTier.discountPercent}% OFF)\n` +
-      `• Applicants: ${effectiveCount}\n` +
-      `• Visa Fee: ${formatNgn(totalPayable)}\n` +
-      `• Name: ${fullName || "N/A"}\n` +
-      `• Passport: ${passportNumber || "N/A"}`
-  );
-
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      {/* Print Styles for Clean Receipt Output */}
-      <style>{`
-        @media print {
-          .no-print { display: none !important; }
-          body { background: #ffffff !important; }
-          .print-receipt-box {
-            box-shadow: none !important;
-            border: 1px solid #cbd5e1 !important;
-            max-width: 100% !important;
-          }
-        }
-      `}</style>
-
-      {/* Top Official Banner */}
-      <div className="no-print bg-[#041630] text-slate-200 text-xs py-2.5 px-4">
-        <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
-          <span>
-            SEVEN VISA PROCESSING • OFFICIAL RAMADAN UMRAH VISA PORTAL (VISA PROCESSING ONLY)
-          </span>
-          <span className="text-amber-400 font-semibold">WhatsApp: +1 (236) 705-5958</span>
+    <div className="space-y-6">
+      <div className="bg-[#062148] text-white p-5 rounded-2xl border-l-4 border-[#b48629]">
+        <div className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
+          UMRAH VISA APPLICATION PORTAL • VISA PROCESSING ONLY (NO FLIGHT TICKET)
         </div>
+        <h3 className="text-xl font-black mt-1">
+          Complete Umrah Visa Application &amp; Official Receipt Desk
+        </h3>
+        <p className="text-xs text-slate-300 mt-1">
+          Apply for a full Umrah Visa (Standard, Express, Family, or Group packages across regular or Ramadan travel periods), submit passport details directly to Firestore (<code>ramadan_umrah_visas</code>), confirm payment, and <strong>Print Receipt</strong>.
+        </p>
       </div>
 
-      {/* Hero Header */}
-      <header className="no-print bg-gradient-to-br from-[#062148] via-[#072c5e] to-[#041630] text-white py-12 px-4 border-b-4 border-amber-500">
-        <div className="max-w-6xl mx-auto">
-          <div className="inline-block bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-bold px-3 py-1 rounded-full mb-3">
-            RAMADAN UMRAH VISA ONLY • NO AIRLINE TICKETS BUNDLED
-          </div>
-          <h1 className="text-3xl md:text-5xl font-bold tracking-tight">
-            Ramadan Umrah Visa Processing Portal
-          </h1>
-          <p className="mt-3 text-slate-200 text-sm md:text-base max-w-3xl leading-relaxed">
-            Structured Saudi Umrah visa processing for the <strong>Ramadan season</strong> across
-            tiered packages with <strong>10% to 15% discounted visa rates</strong>, real-time
-            database submission, and instant printable payment receipts.
-          </p>
+      {/* Tier Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {UMRAH_VISA_TIERS.map((tier) => {
+          const discountedUnit = getDiscountedUnitPrice(
+            tier.marketPriceNgn,
+            tier.discountPercent
+          );
+          const isSelected = tier.id === selectedTierId;
 
-          {/* 4-Step Progress Bar */}
-          <div className="mt-8 grid grid-cols-2 md:grid-cols-4 gap-3">
-            {[
-              { n: 1, label: "1. Ramadan Visa Tier" },
-              { n: 2, label: "2. Passport & Applicant" },
-              { n: 3, label: "3. Health & Declaration" },
-              { n: 4, label: "4. Payment & Print Receipt" },
-            ].map((s) => (
-              <button
-                key={s.n}
-                type="button"
-                onClick={() => {
-                  if (s.n < 4 || applicationRecord) setStep(s.n);
-                }}
-                className={`text-left px-4 py-3 rounded-xl border text-xs font-bold transition cursor-pointer ${
-                  step === s.n
-                    ? "bg-amber-500 text-[#062148] border-amber-400"
-                    : "bg-white/10 text-white border-white/15 hover:bg-white/15"
-                }`}
-              >
-                {s.label}
-              </button>
-            ))}
-          </div>
+          return (
+            <div
+              key={tier.id}
+              onClick={() => handleSelectTier(tier)}
+              className={`p-4 rounded-2xl border-2 cursor-pointer transition ${
+                isSelected
+                  ? "border-[#062148] bg-amber-50/60"
+                  : "border-slate-200 bg-white hover:border-slate-300"
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-black uppercase px-2.5 py-1 rounded bg-[#062148] text-white">
+                  {tier.tierLabel}
+                </span>
+                <span className="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                  {tier.discountPercent}% OFF
+                </span>
+              </div>
+              <div className="font-bold text-slate-900 mt-2">{tier.title}</div>
+              <div className="text-xs text-slate-500 mt-0.5">{tier.note}</div>
+              <div className="mt-3 pt-2 border-t border-slate-100 flex items-baseline gap-2">
+                <span className="text-xs line-through text-slate-400">
+                  {formatNgn(tier.marketPriceNgn)}
+                </span>
+                <span className="text-lg font-black text-[#062148]">
+                  {formatNgn(discountedUnit)}
+                </span>
+                <span className="text-[11px] text-slate-500">/ visa</span>
+              </div>
+              <div className="text-[11px] text-slate-600 mt-1">
+                Processing: <strong>{tier.processingTime}</strong> • Min:{" "}
+                <strong>{tier.minApplicants}</strong>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {errorMsg && (
+        <div className="p-3.5 rounded-xl bg-red-50 border border-red-300 text-red-800 text-xs font-bold">
+          {errorMsg}
         </div>
-      </header>
-
-      {/* Step 1: Tiered Ramadan Visa Packages (Kashi-Kashi) */}
-      {step === 1 && (
-        <section className="no-print max-w-6xl mx-auto py-10 px-4">
-          <div className="mb-6">
-            <p className="text-xs font-bold uppercase tracking-wider text-amber-700">
-              KASHI-KASHI • RAMADAN VISA TIERS (VISA ONLY)
-            </p>
-            <h2 className="text-2xl md:text-3xl font-bold text-[#062148] mt-1">
-              Choose Your Ramadan Umrah Visa Tier
-            </h2>
-            <p className="text-sm text-slate-600 mt-1">
-              All rates below are for <strong>Ramadan Umrah visa processing only</strong>. Flight
-              tickets and hotels are not included.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {RAMADAN_VISA_TIERS.map((tier) => {
-              const discounted = getDiscountedUnitPrice(
-                tier.marketPriceNgn,
-                tier.discountPercent
-              );
-              const isSelected = tier.id === selectedTierId;
-
-              return (
-                <div
-                  key={tier.id}
-                  className={`rounded-2xl bg-white p-6 flex flex-col justify-between border transition ${
-                    isSelected
-                      ? "border-2 border-[#062148] ring-2 ring-amber-400/50 shadow-lg"
-                      : "border-slate-200 shadow-sm"
-                  }`}
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2 mb-3">
-                      <span className="text-[11px] font-bold px-2.5 py-1 rounded-md bg-slate-100 text-[#062148]">
-                        {tier.badge}
-                      </span>
-                    </div>
-
-                    <h3 className="text-lg font-bold text-[#062148]">{tier.title}</h3>
-                    <p className="text-xs text-slate-600 mt-1">{tier.subtitle}</p>
-
-                    <div className="mt-4 pt-4 border-t border-slate-100">
-                      <div className="text-xs text-slate-400 line-through">
-                        Market Rate: {formatNgn(tier.marketPriceNgn)}
-                      </div>
-                      <div className="text-2xl font-extrabold text-[#062148] mt-0.5">
-                        {formatNgn(discounted)}
-                      </div>
-                      <div className="text-[11px] text-emerald-700 font-semibold mt-0.5">
-                        Save {formatNgn(tier.marketPriceNgn - discounted)} per visa ({tier.discountPercent}% OFF)
-                      </div>
-                    </div>
-
-                    <div className="mt-4 bg-slate-50 rounded-lg p-3 text-xs space-y-1 text-slate-700">
-                      <div>
-                        <strong>Processing:</strong> {tier.processingTime}
-                      </div>
-                      <div>
-                        <strong>Min Applicants:</strong> {tier.minApplicants}
-                      </div>
-                    </div>
-
-                    <ul className="mt-4 space-y-2 text-xs text-slate-700">
-                      {tier.perks.map((item, i) => (
-                        <li key={i} className="flex items-start gap-2">
-                          <span className="text-emerald-600 font-bold">✓</span>
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      handleSelectTier(tier);
-                      setStep(2);
-                    }}
-                    className="mt-6 w-full py-2.5 px-4 rounded-xl text-sm font-bold bg-[#062148] hover:bg-[#0a3168] text-white transition cursor-pointer"
-                  >
-                    Continue With {tier.title}
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        </section>
       )}
 
-      {/* Steps 2 & 3: Saudi Visa Application Form + Live Summary */}
-      {(step === 2 || step === 3) && (
-        <section className="no-print max-w-6xl mx-auto py-10 px-4">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm">
-              <div className="flex items-center justify-between gap-4 mb-4">
-                <div>
-                  <span className="text-xs font-bold uppercase text-amber-700">
-                    STEP {step} OF 3 • RAMADAN VISA APPLICATION
-                  </span>
-                  <h2 className="text-2xl font-bold text-[#062148]">
-                    {step === 2
-                      ? "Applicant & International Passport Details"
-                      : "Ramadan Travel Window, Health & Declaration"}
-                  </h2>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setStep(1)}
-                  className="text-xs font-bold text-[#062148] underline cursor-pointer"
-                >
-                  Change Tier
-                </button>
+      {/* Application Form */}
+      {!savedApp && (
+        <form
+          onSubmit={handleSubmitApplication}
+          className="bg-white p-6 rounded-2xl border border-slate-200 space-y-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+            <div>
+              <div className="text-xs font-bold uppercase text-amber-700">
+                SELECTED PACKAGE: {activeTier.title}
               </div>
+              <div className="text-sm font-black text-[#062148]">
+                Total Payable ({effectiveCount} pilgrim(s)): {formatNgn(totalPayable)}{" "}
+                <span className="text-xs line-through text-slate-400 font-normal">
+                  {formatNgn(totalMarket)}
+                </span>
+              </div>
+            </div>
+            <div className="text-xs font-bold text-emerald-700">
+              You Save: {formatNgn(totalSaved)} ({activeTier.discountPercent}% OFF)
+            </div>
+          </div>
 
-              {saveError && (
-                <div className="mb-4 p-3.5 rounded-xl bg-red-50 border border-red-300 text-red-800 text-xs font-semibold">
-                  {saveError}
-                </div>
-              )}
-
-              <form onSubmit={handleApplicationSubmit} className="space-y-5">
-                {step === 2 && (
-                  <>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-xs font-bold uppercase text-slate-700 mb-1">
-                          Visa Tier
-                        </label>
-                        <select
-                          value={selectedTierId}
-                          onChange={(e) => {
-                            const found = RAMADAN_VISA_TIERS.find((t) => t.id === e.target.value);
-                            if (found) handleSelectTier(found);
-                          }}
-                          className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white"
-                        >
-                          {RAMADAN_VISA_TIERS.map((t) => (
-                            <option key={t.id} value={t.id}>
-                              {t.title} ({t.discountPercent}% OFF)
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-bold uppercase text-slate-700 mb-1">
-                          Number of Applicants (Min {activeTier.minApplicants})
-                        </label>
-                        <input
-                          type="number"
-                          min={activeTier.minApplicants}
-                          max={100}
-                          value={effectiveCount}
-                          onChange={(e) =>
-                            setApplicantCount(
-                              Math.max(activeTier.minApplicants, parseInt(e.target.value || "1", 10))
-                            )
-                          }
-                          className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
-                          required
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-bold uppercase text-slate-700 mb-1">
-                        Full Name (Exact Match With Passport)
-                      </label>
-                      <input
-                        type="text"
-                        value={fullName}
-                        onChange={(e) => setFullName(e.target.value)}
-                        placeholder="e.g. Abdulrahman Mohammed Ayas"
-                        className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
-                        required
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-xs font-bold uppercase text-slate-700 mb-1">
-                          Gender
-                        </label>
-                        <select
-                          value={gender}
-                          onChange={(e) => setGender(e.target.value)}
-                          className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white"
-                        >
-                          <option value="Male">Male</option>
-                          <option value="Female">Female</option>
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-bold uppercase text-slate-700 mb-1">
-                          Nationality / Passport Country
-                        </label>
-                        <input
-                          type="text"
-                          value={nationality}
-                          onChange={(e) => setNationality(e.target.value)}
-                          className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
-                          required
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-xs font-bold uppercase text-slate-700 mb-1">
-                          International Passport Number
-                        </label>
-                        <input
-                          type="text"
-                          value={passportNumber}
-                          onChange={(e) => setPassportNumber(e.target.value)}
-                          placeholder="e.g. A12345678"
-                          className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
-                          required
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-bold uppercase text-slate-700 mb-1">
-                          Passport Expiry Date (6+ Months Validity)
-                        </label>
-                        <input
-                          type="date"
-                          value={passportExpiry}
-                          onChange={(e) => setPassportExpiry(e.target.value)}
-                          className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
-                          required
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-xs font-bold uppercase text-slate-700 mb-1">
-                          Email Address
-                        </label>
-                        <input
-                          type="email"
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          placeholder="applicant@example.com"
-                          className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
-                          required
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-bold uppercase text-slate-700 mb-1">
-                          WhatsApp Number
-                        </label>
-                        <input
-                          type="tel"
-                          value={whatsapp}
-                          onChange={(e) => setWhatsapp(e.target.value)}
-                          placeholder="+234..."
-                          className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
-                          required
-                        />
-                      </div>
-                    </div>
-
-                    <div className="pt-2 flex justify-end">
-                      <button
-                        type="button"
-                        onClick={() => setStep(3)}
-                        className="bg-[#062148] hover:bg-[#0a3168] text-white font-bold text-sm px-6 py-3 rounded-xl cursor-pointer"
-                      >
-                        Next: Ramadan Window &amp; Declaration →
-                      </button>
-                    </div>
-                  </>
-                )}
-
-                {step === 3 && (
-                  <>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-xs font-bold uppercase text-slate-700 mb-1">
-                          Planned Ramadan Entry Window
-                        </label>
-                        <select
-                          value={ramadanArrivalWindow}
-                          onChange={(e) => setRamadanArrivalWindow(e.target.value)}
-                          className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white"
-                        >
-                          <option value="First 10 Days of Ramadan">First 10 Days of Ramadan</option>
-                          <option value="Middle 10 Days of Ramadan">Middle 10 Days of Ramadan</option>
-                          <option value="Last 10 Days of Ramadan (Qiyam/Itikaf)">
-                            Last 10 Days of Ramadan (Qiyam/Itikaf)
-                          </option>
-                          <option value="Full Ramadan Window">Full Ramadan Window</option>
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-bold uppercase text-slate-700 mb-1">
-                          Meningitis (ACWY) Vaccination Ready?
-                        </label>
-                        <select
-                          value={meningitisVaccinated}
-                          onChange={(e) => setMeningitisVaccinated(e.target.value)}
-                          className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white"
-                        >
-                          <option value="Yes">Yes — Certificate Available / Scheduled</option>
-                          <option value="Pending">Pending — Will Complete Before Travel</option>
-                        </select>
-                      </div>
-                    </div>
-
-                    <div className="p-4 rounded-xl bg-amber-50 border border-amber-300 text-xs text-slate-800 space-y-2">
-                      <div className="font-bold text-[#062148]">
-                        Official Ramadan Visa-Only Declaration
-                      </div>
-                      <p>
-                        I understand this application is strictly for <strong>Ramadan Umrah Visa processing only</strong>.
-                        Airline flight tickets, hotel reservations, and ground transport are separate
-                        and not bundled into this visa fee.
-                      </p>
-                      <label className="flex items-start gap-2 pt-1 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={acceptedDeclaration}
-                          onChange={(e) => setAcceptedDeclaration(e.target.checked)}
-                          className="mt-0.5"
-                          required
-                        />
-                        <span>
-                          I confirm that my passport details are accurate and I accept the Ramadan
-                          Visa-Only processing terms.
-                        </span>
-                      </label>
-                    </div>
-
-                    <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
-                      <button
-                        type="button"
-                        onClick={() => setStep(2)}
-                        className="border border-slate-300 text-slate-700 font-bold text-sm px-5 py-3 rounded-xl cursor-pointer"
-                      >
-                        ← Back
-                      </button>
-
-                      <button
-                        type="submit"
-                        disabled={saving}
-                        className="bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white font-bold text-sm px-6 py-3 rounded-xl cursor-pointer"
-                      >
-                        {saving
-                          ? "Saving to Database..."
-                          : "Submit to Database & Proceed to Payment"}
-                      </button>
-                    </div>
-                  </>
-                )}
-              </form>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-bold uppercase text-slate-700 mb-1">
+                Number of Pilgrims (Min {activeTier.minApplicants})
+              </label>
+              <input
+                type="number"
+                min={activeTier.minApplicants}
+                max={100}
+                value={effectiveCount}
+                onChange={(e) =>
+                  setApplicantCount(
+                    Math.max(
+                      activeTier.minApplicants,
+                      parseInt(e.target.value || "1", 10)
+                    )
+                  )
+                }
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+                required
+              />
             </div>
 
-            {/* Summary Sidebar */}
-            <aside className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm h-fit">
-              <div className="text-xs font-bold uppercase tracking-wider text-amber-700">
-                VISA FEE SUMMARY (VISA ONLY)
-              </div>
-              <h3 className="text-lg font-bold text-[#062148] mt-1">{activeTier.title}</h3>
-
-              <div className="mt-4 space-y-2.5 text-sm border-t border-b border-slate-100 py-4">
-                <div className="flex justify-between">
-                  <span className="text-slate-600">Applicants:</span>
-                  <span className="font-bold">{effectiveCount}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-600">Market Total:</span>
-                  <span className="line-through text-slate-400">{formatNgn(totalMarket)}</span>
-                </div>
-                <div className="flex justify-between text-emerald-700 font-semibold">
-                  <span>Discount ({activeTier.discountPercent}% OFF):</span>
-                  <span>-{formatNgn(totalSaved)}</span>
-                </div>
-                <div className="flex justify-between text-base font-extrabold text-[#062148] pt-2 border-t border-slate-100">
-                  <span>Total Visa Fee:</span>
-                  <span>{formatNgn(totalPayable)}</span>
-                </div>
-              </div>
-
-              <a
-                href={`https://wa.me/12367055958?text=${whatsappText}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-4 block text-center bg-slate-100 hover:bg-slate-200 text-[#062148] font-bold text-xs py-2.5 px-4 rounded-xl"
+            <div>
+              <label className="block text-xs font-bold uppercase text-slate-700 mb-1">
+                Umrah / Ramadan Travel Window
+              </label>
+              <select
+                value={travelPeriod}
+                onChange={(e) => setTravelPeriod(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white"
               >
-                Need Help? Chat on WhatsApp
-              </a>
-            </aside>
+                <option value="Standard Umrah Window">
+                  Standard Umrah Window (Year-Round)
+                </option>
+                <option value="First 10 Days of Ramadan">
+                  First 10 Days of Ramadan
+                </option>
+                <option value="Middle 10 Days of Ramadan">
+                  Middle 10 Days of Ramadan
+                </option>
+                <option value="Last 10 Days of Ramadan (Itikaf)">
+                  Last 10 Days of Ramadan (Itikaf)
+                </option>
+                <option value="Full Ramadan Window">Full Ramadan Window</option>
+              </select>
+            </div>
           </div>
-        </section>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-bold uppercase text-slate-700 mb-1">
+                Full Name (As on International Passport)
+              </label>
+              <input
+                type="text"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder="Full name as shown on passport"
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold uppercase text-slate-700 mb-1">
+                Date of Birth
+              </label>
+              <input
+                type="date"
+                value={dateOfBirth}
+                onChange={(e) => setDateOfBirth(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+                required
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs font-bold uppercase text-slate-700 mb-1">
+                Gender
+              </label>
+              <select
+                value={gender}
+                onChange={(e) => setGender(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white"
+              >
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold uppercase text-slate-700 mb-1">
+                Nationality
+              </label>
+              <input
+                type="text"
+                value={nationality}
+                onChange={(e) => setNationality(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold uppercase text-slate-700 mb-1">
+                Meningitis (ACWY) Vaccine
+              </label>
+              <select
+                value={meningitisReady}
+                onChange={(e) => setMeningitisReady(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white"
+              >
+                <option value="Yes">Yes — Certificate Ready</option>
+                <option value="In Progress">In Progress</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-bold uppercase text-slate-700 mb-1">
+                Passport Number
+              </label>
+              <input
+                type="text"
+                value={passportNumber}
+                onChange={(e) => setPassportNumber(e.target.value)}
+                placeholder="e.g. A12345678"
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold uppercase text-slate-700 mb-1">
+                Passport Expiry Date
+              </label>
+              <input
+                type="date"
+                value={passportExpiry}
+                onChange={(e) => setPassportExpiry(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+                required
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs font-bold uppercase text-slate-700 mb-1">
+                Email Address
+              </label>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="pilgrim@example.com"
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold uppercase text-slate-700 mb-1">
+                WhatsApp / Phone Number
+              </label>
+              <input
+                type="tel"
+                value={whatsapp}
+                onChange={(e) => setWhatsapp(e.target.value)}
+                placeholder="+234..."
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold uppercase text-slate-700 mb-1">
+                Emergency Contact
+              </label>
+              <input
+                type="text"
+                value={emergencyContact}
+                onChange={(e) => setEmergencyContact(e.target.value)}
+                placeholder="Name & phone number"
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+                required
+              />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={submitting}
+            className="w-full py-3.5 rounded-xl bg-[#062148] hover:bg-[#b48629] hover:text-[#062148] text-white font-black text-sm uppercase tracking-wider transition cursor-pointer"
+          >
+            {submitting
+              ? "Submitting to Database..."
+              : `Submit Umrah Visa Application (${formatNgn(totalPayable)})`}
+          </button>
+        </form>
       )}
 
-      {/* Step 4: Payment Confirmation & Printable Receipt */}
-      {step === 4 && applicationRecord && (
-        <section className="max-w-4xl mx-auto py-10 px-4">
-          {!receiptData ? (
-            <div className="no-print bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm">
-              <div className="inline-block bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-1 rounded-full mb-2">
-                SAVED TO DATABASE • REF: {applicationRecord.referenceId}
-              </div>
-              <h2 className="text-2xl font-bold text-[#062148]">
-                Complete Visa Payment &amp; Generate Receipt
-              </h2>
-              <p className="text-sm text-slate-600 mt-1">
-                Amount payable for <strong>{applicationRecord.tierTitle}</strong> (
-                {applicationRecord.applicantsCount} applicant(s)):{" "}
-                <strong className="text-[#062148]">
-                  {formatNgn(applicationRecord.payableAmountNgn)}
-                </strong>
-              </p>
+      {/* Saved Application & Payment / Receipt */}
+      {savedApp && (
+        <div className="bg-white p-6 rounded-2xl border-2 border-[#062148] space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+            <div>
+              <span className="text-xs font-mono font-bold text-emerald-700">
+                SAVED IN DATABASE • REF: {savedApp.referenceId}
+              </span>
+              <h4 className="text-lg font-black text-[#062148]">
+                {savedApp.applicant?.fullName} — {savedApp.tierTitle}
+              </h4>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setSavedApp(null);
+                setReceipt(null);
+              }}
+              className="text-xs font-bold text-slate-600 underline cursor-pointer"
+            >
+              New Application
+            </button>
+          </div>
 
-              <form onSubmit={handleConfirmPaymentAndGenerateReceipt} className="mt-6 space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs bg-slate-50 p-4 rounded-xl">
+            <div>
+              <span className="text-slate-500 block">Pilgrims</span>
+              <strong>{savedApp.applicantsCount}</strong>
+            </div>
+            <div>
+              <span className="text-slate-500 block">Travel Window</span>
+              <strong>{savedApp.travelPeriod}</strong>
+            </div>
+            <div>
+              <span className="text-slate-500 block">Total Payable</span>
+              <strong className="text-[#062148]">
+                {formatNgn(savedApp.payableAmountNgn)}
+              </strong>
+            </div>
+          </div>
+
+          {!receipt ? (
+            <form onSubmit={handleIssueReceipt} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold uppercase text-slate-700 mb-1">
-                    Payment Channel
+                    Payment Method
                   </label>
                   <select
                     value={paymentMethod}
                     onChange={(e) => setPaymentMethod(e.target.value)}
                     className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white"
                   >
-                    <option value="Bank Transfer / Paystack">Bank Transfer / Paystack</option>
+                    <option value="Bank Transfer / Paystack">
+                      Bank Transfer / Paystack
+                    </option>
                     <option value="Card Payment">Card Payment</option>
-                    <option value="Office / Agent Settlement">Office / Agent Settlement</option>
+                    <option value="Cash / Office Deposit">
+                      Cash / Office Deposit
+                    </option>
                   </select>
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold uppercase text-slate-700 mb-1">
-                    Payment / Transfer Reference (Optional — Auto-generated if blank)
+                    Payment Reference / Teller ID
                   </label>
                   <input
                     type="text"
-                    value={paymentReference}
-                    onChange={(e) => setPaymentReference(e.target.value)}
-                    placeholder="e.g. TRX-987654321"
+                    value={paymentRef}
+                    onChange={(e) => setPaymentRef(e.target.value)}
+                    placeholder="Optional (auto-generated if blank)"
                     className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
                   />
                 </div>
+              </div>
 
-                <div className="pt-2 flex flex-wrap gap-3">
-                  <button
-                    type="submit"
-                    className="bg-[#062148] hover:bg-[#0a3168] text-white font-bold text-sm px-6 py-3 rounded-xl cursor-pointer"
-                  >
-                    Confirm Payment &amp; Issue Receipt
-                  </button>
-                  <a
-                    href={`https://wa.me/12367055958?text=${whatsappText}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm px-5 py-3 rounded-xl"
-                  >
-                    Send Proof / Details on WhatsApp
-                  </a>
-                </div>
-              </form>
-            </div>
+              <button
+                type="submit"
+                className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs uppercase tracking-wider transition cursor-pointer"
+              >
+                Confirm Payment &amp; Generate Receipt
+              </button>
+            </form>
           ) : (
-            /* Printable Official Payment Receipt */
-            <div className="print-receipt-box bg-white rounded-2xl border-2 border-[#062148] p-6 md:p-8 shadow-md">
-              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-5">
+            <div className="bg-amber-50/70 border border-[#b48629] rounded-2xl p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <div className="text-xs font-extrabold uppercase tracking-wider text-amber-700">
-                    OFFICIAL VISA PAYMENT RECEIPT
+                  <div className="text-[10px] font-mono uppercase font-black text-[#b48629]">
+                    OFFICIAL PAYMENT RECEIPT • {receipt.receiptNumber}
                   </div>
-                  <h2 className="text-2xl font-extrabold text-[#062148] mt-1">
-                    Seven Visa Processing
-                  </h2>
-                  <p className="text-xs text-slate-600">
-                    Ramadan Umrah Visa Processing Portal (Visa Only) • WhatsApp: +1 (236) 705-5958
-                  </p>
-                </div>
-                <div className="text-right text-xs">
-                  <div className="font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full inline-block">
-                    {receiptData.paymentStatus}
-                  </div>
-                  <div className="mt-2 font-bold text-slate-800">
-                    Receipt No: {receiptData.receiptNumber}
-                  </div>
-                  <div className="text-slate-600">App Ref: {receiptData.referenceId}</div>
-                  <div className="text-slate-600">Date: {receiptData.paidAtFormatted}</div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 py-5 border-b border-slate-200 text-xs">
-                <div>
-                  <div className="font-bold uppercase text-slate-500 mb-1.5">
-                    Applicant Information
-                  </div>
-                  <div className="space-y-1 text-slate-800">
-                    <div>
-                      <strong>Full Name:</strong> {receiptData.applicant.fullName}
-                    </div>
-                    <div>
-                      <strong>Passport No:</strong> {receiptData.applicant.passportNumber}
-                    </div>
-                    <div>
-                      <strong>Nationality:</strong> {receiptData.applicant.nationality}
-                    </div>
-                    <div>
-                      <strong>Email:</strong> {receiptData.applicant.email}
-                    </div>
-                    <div>
-                      <strong>WhatsApp:</strong> {receiptData.applicant.whatsapp}
-                    </div>
+                  <div className="text-base font-black text-[#062148]">
+                    {formatNgn(receipt.payableAmountNgn)} — {receipt.paymentStatus}
                   </div>
                 </div>
-
-                <div>
-                  <div className="font-bold uppercase text-slate-500 mb-1.5">
-                    Ramadan Visa &amp; Payment Summary
-                  </div>
-                  <div className="space-y-1 text-slate-800">
-                    <div>
-                      <strong>Visa Tier:</strong> {receiptData.tierTitle}
-                    </div>
-                    <div>
-                      <strong>Applicants:</strong> {receiptData.applicantsCount}
-                    </div>
-                    <div>
-                      <strong>Ramadan Window:</strong> {receiptData.visaDetails.ramadanArrivalWindow}
-                    </div>
-                    <div>
-                      <strong>Payment Method:</strong> {receiptData.paymentMethod}
-                    </div>
-                    <div>
-                      <strong>Payment Ref:</strong> {receiptData.paymentReference}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="py-5 border-b border-slate-200 text-sm space-y-2">
-                <div className="flex justify-between">
-                  <span className="text-slate-600">Standard Market Rate Total:</span>
-                  <span className="line-through text-slate-400">
-                    {formatNgn(receiptData.marketTotalNgn)}
-                  </span>
-                </div>
-                <div className="flex justify-between text-emerald-700 font-semibold">
-                  <span>Seasonal Discount ({receiptData.discountPercent}% OFF):</span>
-                  <span>-{formatNgn(receiptData.discountSavedNgn)}</span>
-                </div>
-                <div className="flex justify-between text-lg font-extrabold text-[#062148] pt-2 border-t border-slate-100">
-                  <span>Total Amount Paid (Visa Only):</span>
-                  <span>{formatNgn(receiptData.payableAmountNgn)}</span>
-                </div>
-              </div>
-
-              <div className="mt-4 text-[11px] text-slate-500">
-                Note: This receipt confirms Ramadan Umrah visa processing fee settlement only.
-                Airline tickets and hotel bookings are separate.
-              </div>
-
-              <div className="no-print mt-6 flex flex-wrap gap-3">
                 <button
                   type="button"
                   onClick={handlePrintReceipt}
-                  className="bg-[#062148] hover:bg-[#0a3168] text-white font-bold text-sm px-6 py-3 rounded-xl cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-[#062148] hover:bg-[#b48629] hover:text-[#062148] text-white text-xs font-black uppercase transition cursor-pointer"
                 >
                   Print Receipt
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setStep(1);
-                    setReceiptData(null);
-                    setApplicationRecord(null);
-                  }}
-                  className="border border-slate-300 text-slate-700 font-bold text-sm px-5 py-3 rounded-xl cursor-pointer"
-                >
-                  New Visa Application
-                </button>
+              </div>
+
+              <div className="text-xs text-slate-700 grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-amber-200">
+                <div>
+                  <strong>Reference ID:</strong> {receipt.referenceId}
+                </div>
+                <div>
+                  <strong>Payment Ref:</strong> {receipt.paymentReference}
+                </div>
+                <div>
+                  <strong>Passport No:</strong>{" "}
+                  {receipt.applicant?.passportNumber}
+                </div>
+                <div>
+                  <strong>Paid At:</strong> {receipt.paidAtDisplay}
+                </div>
               </div>
             </div>
           )}
-        </section>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function HomePage() {
+  const [activeTab, setActiveTab] = useState("fresh-apply");
+  const [galleryItems, setGalleryItems] = useState(DEFAULT_GALLERY_PROOFS);
+  const [galleryFilter, setGalleryFilter] = useState("All");
+  const [isPaused, setIsPaused] = useState(false);
+  const [expandedCardRules, setExpandedCardRules] = useState({});
+  const [legalModal, setLegalModal] = useState(null);
+  const trackRef = useRef(null);
+  const portalSectionRef = useRef(null);
+
+  const toggleCardRules = (cardId) => {
+    setExpandedCardRules((prev) => ({
+      ...prev,
+      [cardId]: !prev[cardId],
+    }));
+  };
+
+  const navigateToPortalTab = (tabId) => {
+    setActiveTab(tabId);
+    if (portalSectionRef.current) {
+      portalSectionRef.current.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    }
+  };
+
+  useEffect(() => {
+    let active = true;
+    const loadGallery = async () => {
+      try {
+        const q = query(
+          collection(db, "proof_gallery"),
+          orderBy("createdAt", "desc")
+        );
+        const snap = await getDocs(q);
+        if (!active) return;
+        const docs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        if (docs.length > 0) {
+          setGalleryItems(docs);
+        }
+      } catch (err) {
+        console.warn("Using default proof gallery items:", err);
+      }
+    };
+    loadGallery();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const filteredGallery =
+    galleryFilter === "All"
+      ? galleryItems
+      : galleryItems.filter((item) => item.proofType === galleryFilter);
+
+  const scrollingList =
+    filteredGallery.length > 0 ? filteredGallery : DEFAULT_GALLERY_PROOFS;
+
+  const nudgeScroll = (deltaX) => {
+    if (trackRef.current) {
+      trackRef.current.scrollBy({ left: deltaX, behavior: "smooth" });
+    }
+  };
+
+  const activeLegal = legalModal ? LEGAL_AND_ABOUT_CONTENT[legalModal] : null;
+
+  return (
+    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+      <Navbar activeTab={activeTab} setActiveTab={setActiveTab} />
+
+      {/* HERO SECTION */}
+      <header className="relative bg-[#031126] text-white overflow-hidden">
+        <div
+          className="absolute inset-0 bg-cover bg-center opacity-25"
+          style={{
+            backgroundImage:
+              "url('https://images.unsplash.com/photo-1436491865332-7a61a109cc05?q=80&w=1600')",
+          }}
+        />
+        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20">
+          <div className="max-w-3xl space-y-5">
+            <span className="inline-block px-3.5 py-1 rounded-full bg-[#b48629]/20 border border-[#b48629] text-amber-300 text-xs font-extrabold uppercase tracking-wider">
+              Global Mobility • Work Visas • Scholarships • Visit Visas • Umrah • Flights
+            </span>
+            <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-tight">
+              Structured Overseas Placement, Scholarships &amp; Travel Portal
+            </h1>
+            <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+              Apply for overseas work placement with a 25% direct upfront payment and 100% job placement guarantee, First Degree &amp; Master&apos;s scholarships, visit visas, full Umrah visas, or worldwide flight bookings with transparent rules and instant portal tracking.
+            </p>
+            <div className="flex flex-wrap gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => navigateToPortalTab("fresh-apply")}
+                className="px-6 py-3.5 rounded-xl bg-[#b48629] hover:bg-white text-[#062148] font-black text-xs sm:text-sm uppercase tracking-wider transition cursor-pointer"
+              >
+                Start Work Visa Application →
+              </button>
+              <button
+                type="button"
+                onClick={() => navigateToPortalTab("umrah-visa")}
+                className="px-6 py-3.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 font-black text-xs sm:text-sm uppercase tracking-wider transition cursor-pointer"
+              >
+                Apply For Umrah Visa
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* OVERVIEW CARDS + EXPANDABLE RULES */}
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 -mt-8 relative z-10 w-full">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {OVERVIEW_CARDS.map((card) => {
+            const isExpanded = !!expandedCardRules[card.id];
+            return (
+              <div
+                key={card.id}
+                className={`rounded-3xl p-6 shadow-lg transition flex flex-col justify-between ${card.theme.cardClass}`}
+              >
+                <div className="space-y-3">
+                  <span
+                    className={`inline-block text-[10px] font-black uppercase px-2.5 py-1 rounded-full ${card.theme.badgeClass}`}
+                  >
+                    {card.badge}
+                  </span>
+                  <h2
+                    className={`text-lg font-black uppercase ${card.theme.titleClass}`}
+                  >
+                    {card.title}
+                  </h2>
+                  <p
+                    className={`text-xs leading-relaxed ${card.theme.summaryClass}`}
+                  >
+                    {card.summary}
+                  </p>
+
+                  <button
+                    type="button"
+                    onClick={() => toggleCardRules(card.id)}
+                    className={`w-full py-2 px-3 rounded-xl text-[11px] font-bold transition cursor-pointer ${card.theme.toggleBtnClass}`}
+                  >
+                    {isExpanded
+                      ? "Hide Full Rules & Conditions ▲"
+                      : "View Full Rules & Conditions ▼"}
+                  </button>
+
+                  {isExpanded && (
+                    <div
+                      className={`p-4 rounded-2xl text-xs space-y-3 mt-2 ${card.theme.panelClass}`}
+                    >
+                      <div className="font-black text-xs">{card.rulesTitle}</div>
+                      {card.sections.map((sec, idx) => (
+                        <div key={idx} className="space-y-1">
+                          <div className="font-bold">{sec.heading}</div>
+                          <ul className="list-disc pl-4 space-y-1">
+                            {sec.points.map((pt, pIdx) => (
+                              <li key={pIdx}>{pt}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="pt-5">
+                  <button
+                    type="button"
+                    onClick={() => navigateToPortalTab(card.targetTab)}
+                    className={`w-full py-3 px-4 rounded-xl text-xs font-black uppercase tracking-wider transition cursor-pointer ${card.theme.ctaBtnClass}`}
+                  >
+                    {card.ctaLabel}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 4-STEP PROCESS */}
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-14 w-full">
+        <div className="mb-8">
+          <span className="text-xs font-black uppercase tracking-wider text-[#b48629]">
+            HOW IT WORKS
+          </span>
+          <h2 className="text-2xl sm:text-3xl font-black text-[#062148] mt-1">
+            Four Clear Steps From Application to Arrival
+          </h2>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {PROCESS_STEPS.map((st) => (
+            <div
+              key={st.step}
+              className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-2"
+            >
+              <span className="text-xs font-mono font-black text-[#b48629]">
+                STEP {st.step}
+              </span>
+              <h3 className="text-base font-black text-[#062148]">{st.title}</h3>
+              <p className="text-xs text-slate-600 leading-relaxed">{st.desc}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* ACTIVE PORTAL TABS & FORMS */}
+      <section
+        ref={portalSectionRef}
+        className="max-w-6xl mx-auto px-4 sm:px-6 pb-14 w-full"
+      >
+        <div className="bg-white rounded-3xl p-5 sm:p-8 shadow-md border border-slate-200 space-y-6">
+          <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-4">
+            {[
+              { id: "fresh-apply", label: "Work Visa Application" },
+              { id: "study-visa", label: "Scholarship & Study" },
+              { id: "visit-visa", label: "Visit Visa" },
+              { id: "umrah-visa", label: "Umrah Visa Application" },
+              { id: "flight-booking", label: "Flight Booking" },
+              { id: "additional-payment", label: "Additional / Balance Payment" },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition cursor-pointer ${
+                  activeTab === tab.id
+                    ? "bg-[#062148] text-[#b48629]"
+                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {activeTab === "fresh-apply" && <ApplicationForm />}
+          {activeTab === "study-visa" && <StudyVisaForm />}
+          {activeTab === "visit-visa" && <VisitVisaForm />}
+          {activeTab === "umrah-visa" && <UmrahVisaApplicationModule />}
+          {activeTab === "flight-booking" && <FlightBookingForm />}
+          {activeTab === "additional-payment" && <AdditionalPaymentForm />}
+        </div>
+      </section>
+
+      {/* SUCCESS METRICS */}
+      <section className="bg-[#062148] text-white py-14">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-8">
+          <div>
+            <span className="text-xs font-black uppercase tracking-wider text-[#b48629]">
+              PERFORMANCE BENCHMARKS
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-black mt-1">
+              Track Record &amp; Placement Standards
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {SUCCESS_METRICS.map((m) => (
+              <div
+                key={m.id}
+                className="bg-[#031126] rounded-2xl p-5 border border-white/10 space-y-3"
+              >
+                <div className={`text-3xl font-black ${m.accentClass}`}>
+                  {m.percentage}
+                </div>
+                <div className="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+                  <div
+                    className={`h-full rounded-full ${m.barClass}`}
+                    style={{ width: m.barWidth }}
+                  />
+                </div>
+                <div className="font-bold text-sm">{m.label}</div>
+                <div className="text-xs text-slate-300">{m.sublabel}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* PROOF GALLERY */}
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-14 w-full space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span className="text-xs font-black uppercase tracking-wider text-[#b48629]">
+              VERIFIED PROOFS
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-black text-[#062148] mt-1">
+              Approvals, Offer Letters &amp; Travelers
+            </h2>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {GALLERY_FILTERS.map((flt) => (
+              <button
+                key={flt}
+                type="button"
+                onClick={() => setGalleryFilter(flt)}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                  galleryFilter === flt
+                    ? "bg-[#062148] text-white"
+                    : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-100"
+                }`}
+              >
+                {flt}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => setIsPaused((p) => !p)}
+              className="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-100 text-[#062148] cursor-pointer"
+            >
+              {isPaused ? "Resume" : "Pause"}
+            </button>
+            <button
+              type="button"
+              onClick={() => nudgeScroll(-320)}
+              className="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-200 cursor-pointer"
+            >
+              ←
+            </button>
+            <button
+              type="button"
+              onClick={() => nudgeScroll(320)}
+              className="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-200 cursor-pointer"
+            >
+              →
+            </button>
+          </div>
+        </div>
+
+        <div
+          ref={trackRef}
+          onMouseEnter={() => setIsPaused(true)}
+          onMouseLeave={() => setIsPaused(false)}
+          className="flex gap-4 overflow-x-auto pb-3 scroll-smooth"
+        >
+          {scrollingList.map((item) => (
+            <div
+              key={item.id}
+              className="min-w-[270px] sm:min-w-[300px] bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm flex-shrink-0"
+            >
+              <img
+                src={item.imageUrl}
+                alt={item.title || item.proofType}
+                className="w-full h-40 object-cover"
+              />
+              <div className="p-4 space-y-1">
+                <div className="text-[10px] font-black uppercase text-[#b48629]">
+                  {item.proofType} • {item.country}
+                </div>
+                <div className="font-bold text-sm text-[#062148]">
+                  {item.title}
+                </div>
+                {item.caption && (
+                  <div className="text-xs text-slate-600">{item.caption}</div>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* TESTIMONIALS */}
+      <Testimonials />
+
+      {/* FOOTER */}
+      <footer className="bg-[#031126] text-slate-300 py-10 mt-auto">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-4 text-xs">
+          <div>
+            <div className="font-black text-white uppercase">
+              Seven Visa Processing &amp; Global Mobility
+            </div>
+            <div className="text-slate-400 mt-0.5">
+              5763 Dundas St W #325, Etobicoke, ON M9B 1B9, Canada • +1 (236) 705-5958
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-4 font-bold">
+            <button
+              type="button"
+              onClick={() => setLegalModal("about")}
+              className="hover:text-amber-300 underline cursor-pointer"
+            >
+              About Us
+            </button>
+            <button
+              type="button"
+              onClick={() => setLegalModal("terms")}
+              className="hover:text-amber-300 underline cursor-pointer"
+            >
+              Terms &amp; Conditions
+            </button>
+            <button
+              type="button"
+              onClick={() => setLegalModal("privacy")}
+              className="hover:text-amber-300 underline cursor-pointer"
+            >
+              Privacy Policy
+            </button>
+          </div>
+        </div>
+      </footer>
+
+      {/* LEGAL / ABOUT MODAL */}
+      {activeLegal && (
+        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+          <div className="bg-white text-slate-900 max-w-2xl w-full rounded-3xl p-6 sm:p-8 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <span className="text-[10px] font-black uppercase tracking-wider text-[#b48629] block">
+                  {activeLegal.badge}
+                </span>
+                <h3 className="text-lg sm:text-xl font-black text-[#062148] mt-1">
+                  {activeLegal.title}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLegalModal(null)}
+                className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-black cursor-pointer"
+              >
+                Close ✕
+              </button>
+            </div>
+
+            <div className="space-y-3 text-xs sm:text-sm text-slate-700 leading-relaxed">
+              {activeLegal.paragraphs.map((para, idx) => (
+                <p key={idx}>{para}</p>
+              ))}
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
