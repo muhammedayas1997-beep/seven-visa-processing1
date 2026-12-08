@@ -490,7 +490,10 @@ export default function AdminPortalCommandPage() {
     }
   };
 
-  const handleDeleteAccount = async (account) => {
+  const handleDeleteAccount = async (account, e = null) => {
+    if (e && typeof e.stopPropagation === "function") {
+      e.stopPropagation();
+    }
     if (!account) return;
     const confirmed =
       typeof window !== "undefined"
@@ -507,7 +510,16 @@ export default function AdminPortalCommandPage() {
       await deleteDoc(doc(db, "applicant_accounts", account.id));
       const remaining = accounts.filter((a) => a.id !== account.id);
       setAccounts(remaining);
-      setSelectedId(remaining[0]?.id || null);
+
+      setDrafts((prev) => {
+        const next = { ...prev };
+        delete next[account.id];
+        return next;
+      });
+
+      if (selectedId === account.id) {
+        setSelectedId(remaining[0]?.id || null);
+      }
 
       await recordHistory({
         actionType: "DELETE_APPLICANT_ACCOUNT",
@@ -517,7 +529,7 @@ export default function AdminPortalCommandPage() {
         details: `Deleted account ${account.applicationId} (${account.email}).`,
       });
 
-      setFeedback(`Deleted account ${account.applicationId}.`);
+      setFeedback(`Deleted account ${account.applicationId} (${account.fullName}).`);
     } catch (err) {
       console.error("Delete error:", err);
       setFeedback("Unable to delete account.");
@@ -770,10 +782,17 @@ export default function AdminPortalCommandPage() {
                 const currentStatus =
                   drafts[acc.id]?.status || acc.status || "Pending";
                 return (
-                  <button
+                  <div
                     key={acc.id}
-                    type="button"
                     onClick={() => setSelectedId(acc.id)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        setSelectedId(acc.id);
+                      }
+                    }}
                     className={`w-full text-left p-4 rounded-2xl border-2 transition cursor-pointer ${
                       isSelected
                         ? "border-[#062148] bg-amber-50/50 shadow"
@@ -784,17 +803,28 @@ export default function AdminPortalCommandPage() {
                       <span className="text-xs font-mono font-black text-[#062148]">
                         {acc.applicationId}
                       </span>
-                      <span
-                        className={`text-[10px] font-mono font-black uppercase px-2.5 py-0.5 rounded-full ${
-                          currentStatus === "Approved"
-                            ? "bg-emerald-100 text-emerald-800"
-                            : currentStatus === "Processing"
-                            ? "bg-blue-100 text-blue-800"
-                            : "bg-amber-100 text-amber-800"
-                        }`}
-                      >
-                        {currentStatus}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`text-[10px] font-mono font-black uppercase px-2.5 py-0.5 rounded-full ${
+                            currentStatus === "Approved"
+                              ? "bg-emerald-100 text-emerald-800"
+                              : currentStatus === "Processing"
+                              ? "bg-blue-100 text-blue-800"
+                              : "bg-amber-100 text-amber-800"
+                          }`}
+                        >
+                          {currentStatus}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={deletingId === acc.id}
+                          onClick={(e) => handleDeleteAccount(acc, e)}
+                          title={`Delete ${acc.fullName}`}
+                          className="bg-red-50 hover:bg-red-600 text-red-700 hover:text-white border border-red-200 text-[10px] font-black px-2.5 py-0.5 rounded-lg uppercase transition cursor-pointer"
+                        >
+                          {deletingId === acc.id ? "..." : "🗑 Delete"}
+                        </button>
+                      </div>
                     </div>
                     <p className="text-sm font-black text-slate-900 mt-1">
                       {acc.fullName}
@@ -807,7 +837,7 @@ export default function AdminPortalCommandPage() {
                         {acc.amountPaid || "Paid"}
                       </strong>
                     </div>
-                  </button>
+                  </div>
                 );
               })
             )}
