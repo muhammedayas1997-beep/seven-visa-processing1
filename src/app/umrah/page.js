@@ -118,57 +118,50 @@ const LEGAL_AND_ABOUT_CONTENT = {
   },
 };
 
-const FIXED_CHECKOUT_PRICE_USD = 350;
+const NORMAL_PACKAGE_PRICE_USD = 300;
+const RAMADAN_PACKAGE_PRICE_USD = 420;
 const DEFAULT_USD_TO_NGN_RATE = 1600;
 
 const NORMAL_UMRAH_VISA_TIERS = [
   {
     id: "umrah-standard",
     category: "Normal Umrah",
-    tierLabel: "TIER 01 • NORMAL STANDARD",
+    tierLabel: "NORMAL 01 • STANDARD",
     title: "Standard Normal Umrah Visa",
-    marketPriceUsd: 340,
-    discountPercent: 10,
     processingTime: "3–5 Working Days",
     minApplicants: 1,
     defaultWindow: "Normal Umrah Window (Any Month)",
-    note: "Normal year-round Umrah Visa processing only (No flight ticket or hotel included)",
+    note: "Normal package rate — same price across all Normal tiers (No flight ticket or hotel included)",
   },
   {
     id: "umrah-express",
     category: "Normal Umrah",
-    tierLabel: "TIER 02 • NORMAL EXPRESS",
-    title: "Express Priority Normal Umrah Visa",
-    marketPriceUsd: 395,
-    discountPercent: 12,
-    processingTime: "24–72 Hours (Priority)",
+    tierLabel: "NORMAL 02 • PRIORITY",
+    title: "Priority Normal Umrah Visa",
+    processingTime: "24–72 Hours",
     minApplicants: 1,
     defaultWindow: "Normal Umrah Window (Any Month)",
-    note: "Priority Normal Umrah Visa processing only (No flight ticket or hotel included)",
+    note: "Normal package rate — same price across all Normal tiers (No flight ticket or hotel included)",
   },
   {
     id: "umrah-family",
     category: "Normal Umrah",
-    tierLabel: "TIER 03 • NORMAL FAMILY (2–4)",
-    title: "Family Normal Umrah Visa Package",
-    marketPriceUsd: 330,
-    discountPercent: 14,
+    tierLabel: "NORMAL 03 • FAMILY",
+    title: "Family Normal Umrah Visa",
     processingTime: "2–4 Working Days",
-    minApplicants: 2,
+    minApplicants: 1,
     defaultWindow: "Normal Umrah Window (Any Month)",
-    note: "Per-applicant Normal Umrah Visa rate for 2–4 pilgrims (Visa only)",
+    note: "Normal package rate — same price across all Normal tiers (Visa only)",
   },
   {
     id: "umrah-group",
     category: "Normal Umrah",
-    tierLabel: "TIER 04 • NORMAL GROUP (5+)",
-    title: "Group Normal Umrah Visa Package",
-    marketPriceUsd: 320,
-    discountPercent: 15,
+    tierLabel: "NORMAL 04 • GROUP",
+    title: "Group Normal Umrah Visa",
     processingTime: "2–4 Working Days",
-    minApplicants: 5,
+    minApplicants: 1,
     defaultWindow: "Normal Umrah Window (Any Month)",
-    note: "Per-applicant Normal Umrah Visa batch rate for 5+ pilgrims (Visa only)",
+    note: "Normal package rate — same price across all Normal tiers (Visa only)",
   },
 ];
 
@@ -178,48 +171,40 @@ const RAMADAN_UMRAH_VISA_TIERS = [
     category: "Ramadan Umrah",
     tierLabel: "RAMADAN 01 • FIRST 10 DAYS",
     title: "Ramadan First 10 Days Umrah Visa",
-    marketPriceUsd: 420,
-    discountPercent: 10,
     processingTime: "2–4 Working Days",
     minApplicants: 1,
     defaultWindow: "First 10 Days of Ramadan",
-    note: "Ramadan Umrah Visa processing for 1st–10th Ramadan (No flight ticket or hotel included)",
+    note: "Ramadan package rate — same price across all Ramadan tiers (No flight ticket or hotel included)",
   },
   {
     id: "ramadan-middle-10",
     category: "Ramadan Umrah",
     tierLabel: "RAMADAN 02 • MIDDLE 10 DAYS",
     title: "Ramadan Middle 10 Days Umrah Visa",
-    marketPriceUsd: 450,
-    discountPercent: 12,
     processingTime: "24–72 Hours",
     minApplicants: 1,
     defaultWindow: "Middle 10 Days of Ramadan",
-    note: "Ramadan Umrah Visa processing for 11th–20th Ramadan (No flight ticket or hotel included)",
+    note: "Ramadan package rate — same price across all Ramadan tiers (No flight ticket or hotel included)",
   },
   {
     id: "ramadan-last-10",
     category: "Ramadan Umrah",
     tierLabel: "RAMADAN 03 • LAST 10 (ITIKAF)",
     title: "Ramadan Last 10 Days (Itikaf) Umrah Visa",
-    marketPriceUsd: 495,
-    discountPercent: 12,
-    processingTime: "24–48 Hours (Peak Season)",
+    processingTime: "24–48 Hours",
     minApplicants: 1,
     defaultWindow: "Last 10 Days of Ramadan (Itikaf)",
-    note: "Peak Ramadan Last 10 Days / Laylatul Qadr & Itikaf visa desk (Visa only)",
+    note: "Ramadan package rate — same price across all Ramadan tiers (Visa only)",
   },
   {
-    id: "ramadan-full-family",
+    id: "ramadan-full",
     category: "Ramadan Umrah",
-    tierLabel: "RAMADAN 04 • FULL / FAMILY",
-    title: "Ramadan Full Window & Family Umrah Visa",
-    marketPriceUsd: 465,
-    discountPercent: 15,
+    tierLabel: "RAMADAN 04 • FULL WINDOW",
+    title: "Ramadan Full Window Umrah Visa",
     processingTime: "2–4 Working Days",
-    minApplicants: 2,
+    minApplicants: 1,
     defaultWindow: "Full Ramadan Window",
-    note: "Per-applicant Ramadan Umrah Visa rate for families & groups (Visa only)",
+    note: "Ramadan package rate — same price across all Ramadan tiers (Visa only)",
   },
 ];
 
@@ -227,6 +212,12 @@ const ALL_UMRAH_VISA_TIERS = [
   ...NORMAL_UMRAH_VISA_TIERS,
   ...RAMADAN_UMRAH_VISA_TIERS,
 ];
+
+function getPackagePriceUsd(mode) {
+  return mode === "Ramadan Umrah"
+    ? RAMADAN_PACKAGE_PRICE_USD
+    : NORMAL_PACKAGE_PRICE_USD;
+}
 
 function formatUsd(amount) {
   return `$${Number(amount || 0).toLocaleString("en-US", {
@@ -240,11 +231,6 @@ function formatNgn(amount) {
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
   })}`;
-}
-
-function getDiscountedUsdUnitPrice(marketPriceUsd, discountPercent) {
-  const raw = marketPriceUsd * (1 - discountPercent / 100);
-  return Math.round(raw * 100) / 100;
 }
 
 function convertUsdToNgn(usdAmount, rate) {
@@ -290,15 +276,14 @@ function createReceiptDownloadText(rcp) {
     `Paystack Ref   : ${rcp.paymentReference}`,
     `Paid Date/Time : ${rcp.paidAtDisplay}`,
     "----------------------------------------------------------",
-    `Package Mode   : ${rcp.packageMode}`,
-    `Selected Tier  : ${rcp.tierTitle} (${rcp.discountPercent}% OFF Tier Display)`,
+    `Package Type   : ${rcp.packageMode}`,
+    `Selected Tier  : ${rcp.tierTitle}`,
     `Service Type   : ${rcp.serviceType}`,
     `Applicants     : ${rcp.applicantsCount}`,
     `Travel Window  : ${rcp.travelWindow}`,
-    `Tier Display   : ${formatUsd(rcp.tierDisplayUsd)} (${formatNgn(rcp.tierDisplayNgn)})`,
-    `Fixed Checkout : ${formatUsd(rcp.payableAmountUsd)}`,
+    `Package (USD)  : ${formatUsd(rcp.payableAmountUsd)}`,
     `FX Rate Used   : ₦${Number(rcp.usdToNgnRate || DEFAULT_USD_TO_NGN_RATE).toLocaleString("en-NG")} / $1`,
-    `Fixed Paid NGN : ${formatNgn(rcp.payableAmountNgn)}`,
+    `Package (NGN)  : ${formatNgn(rcp.payableAmountNgn)}`,
     "----------------------------------------------------------",
     `Full Name      : ${rcp.applicant?.fullName || ""}`,
     `Gender         : ${rcp.applicant?.gender || ""}`,
@@ -314,7 +299,7 @@ function createReceiptDownloadText(rcp) {
 
 function UmrahVisaFileDesk() {
   const [packageMode, setPackageMode] = useState("Normal Umrah");
-  const [selectedTierId, setSelectedTierId] = useState("umrah-express");
+  const [selectedTierId, setSelectedTierId] = useState("umrah-standard");
   const [applicantCount, setApplicantCount] = useState(1);
   const [usdToNgnRate, setUsdToNgnRate] = useState(DEFAULT_USD_TO_NGN_RATE);
   const [fullName, setFullName] = useState("");
@@ -342,25 +327,24 @@ function UmrahVisaFileDesk() {
   const activeTier =
     ALL_UMRAH_VISA_TIERS.find((t) => t.id === selectedTierId) || visibleTiers[0];
 
-  const effectiveCount = Math.max(
-    activeTier.minApplicants,
-    Number(applicantCount) || 1
-  );
+  const effectiveCount = Math.max(1, Number(applicantCount) || 1);
   const activeRate =
     Number(usdToNgnRate) > 0 ? Number(usdToNgnRate) : DEFAULT_USD_TO_NGN_RATE;
 
-  // Dynamic per-tier display price (changes whenever a tier is selected)
-  const tierDiscountedUsd = getDiscountedUsdUnitPrice(
-    activeTier.marketPriceUsd,
-    activeTier.discountPercent
+  // Normal package has one uniform price; Ramadan package has its own separate price
+  const currentPackagePriceUsd = getPackagePriceUsd(packageMode);
+  const currentPackagePriceNgn = convertUsdToNgn(
+    currentPackagePriceUsd,
+    activeRate
   );
-  const tierMarketUsd = activeTier.marketPriceUsd;
-  const tierDiscountedNgn = convertUsdToNgn(tierDiscountedUsd, activeRate);
-  const tierMarketNgn = convertUsdToNgn(tierMarketUsd, activeRate);
-
-  // Single constant checkout price at payment/submission regardless of selected tier
-  const fixedCheckoutUsd = FIXED_CHECKOUT_PRICE_USD;
-  const fixedCheckoutNgn = convertUsdToNgn(fixedCheckoutUsd, activeRate);
+  const normalPriceNgn = convertUsdToNgn(
+    NORMAL_PACKAGE_PRICE_USD,
+    activeRate
+  );
+  const ramadanPriceNgn = convertUsdToNgn(
+    RAMADAN_PACKAGE_PRICE_USD,
+    activeRate
+  );
 
   const handleSwitchMode = (mode) => {
     setPackageMode(mode);
@@ -370,18 +354,12 @@ function UmrahVisaFileDesk() {
         : NORMAL_UMRAH_VISA_TIERS;
     const firstTier = nextList[0];
     setSelectedTierId(firstTier.id);
-    setApplicantCount((prev) =>
-      Math.max(firstTier.minApplicants, Number(prev) || 1)
-    );
     setTravelWindow(firstTier.defaultWindow);
   };
 
   const handleSelectTier = (tier) => {
     setPackageMode(tier.category);
     setSelectedTierId(tier.id);
-    setApplicantCount((prev) =>
-      Math.max(tier.minApplicants, Number(prev) || 1)
-    );
     if (tier.defaultWindow) {
       setTravelWindow(tier.defaultWindow);
     }
@@ -400,14 +378,11 @@ function UmrahVisaFileDesk() {
       serviceType: `${packageMode} Visa Processing Only (No Flight Ticket)`,
       tierId: activeTier.id,
       tierTitle: activeTier.title,
-      discountPercent: activeTier.discountPercent,
       applicantsCount: effectiveCount,
       currency: "USD",
-      tierDisplayUsd: tierDiscountedUsd,
-      tierDisplayNgn: tierDiscountedNgn,
-      payableAmountUsd: fixedCheckoutUsd,
+      payableAmountUsd: currentPackagePriceUsd,
       usdToNgnRate: activeRate,
-      payableAmountNgn: fixedCheckoutNgn,
+      payableAmountNgn: currentPackagePriceNgn,
       applicant: {
         fullName,
         gender,
@@ -497,6 +472,11 @@ function UmrahVisaFileDesk() {
                 value: savedApp.referenceId,
               },
               {
+                display_name: "Package Type",
+                variable_name: "package_type",
+                value: savedApp.packageMode,
+              },
+              {
                 display_name: "Umrah Visa Tier",
                 variable_name: "umrah_tier",
                 value: savedApp.tierTitle,
@@ -562,19 +542,24 @@ function UmrahVisaFileDesk() {
     <div className="space-y-6">
       <div className="bg-[#062148] text-white p-5 rounded-2xl border-l-4 border-[#b48629]">
         <div className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
-          NORMAL &amp; RAMADAN UMRAH VISA FILE DESK (DYNAMIC TIER PRICE • SINGLE FIXED PAYMENT PRICE)
+          NORMAL &amp; RAMADAN UMRAH VISA FILE DESK (SEPARATE PACKAGE RATES • USD → NGN PAYSTACK)
         </div>
         <h3 className="text-xl font-black mt-1">
           Normal &amp; Ramadan Umrah Visa Application, USD → NGN Converter &amp; Receipt Desk
         </h3>
         <p className="text-xs text-slate-300 mt-1">
-          Selecting a package changes its displayed tier price in{" "}
-          <strong>USD ($)</strong> &amp; <strong>Naira (₦)</strong>, while the
-          payment amount at checkout stays one single fixed price (
+          <strong>Normal Package</strong> has one uniform price (
           <strong>
-            {formatUsd(fixedCheckoutUsd)} ≈ {formatNgn(fixedCheckoutNgn)}
+            {formatUsd(NORMAL_PACKAGE_PRICE_USD)} ≈ {formatNgn(normalPriceNgn)}
           </strong>
-          ) for <strong>Paystack</strong> and <strong>Receipt Download</strong>.
+          ) and <strong>Ramadan Package</strong> has its own separate price (
+          <strong>
+            {formatUsd(RAMADAN_PACKAGE_PRICE_USD)} ≈{" "}
+            {formatNgn(ramadanPriceNgn)}
+          </strong>
+          ). The active package price shows throughout the form right down to
+          the <strong>Submit</strong> button, <strong>Paystack</strong>, and{" "}
+          <strong>Receipt</strong>.
         </p>
       </div>
 
@@ -590,7 +575,8 @@ function UmrahVisaFileDesk() {
                 : "bg-white text-slate-700 border border-slate-300 hover:bg-slate-100"
             }`}
           >
-            Normal Umrah Packages
+            Normal Package ({formatUsd(NORMAL_PACKAGE_PRICE_USD)} ≈{" "}
+            {formatNgn(normalPriceNgn)})
           </button>
           <button
             type="button"
@@ -601,20 +587,24 @@ function UmrahVisaFileDesk() {
                 : "bg-white text-slate-700 border border-slate-300 hover:bg-slate-100"
             }`}
           >
-            Ramadan Umrah Packages 🌙
+            Ramadan Package 🌙 ({formatUsd(RAMADAN_PACKAGE_PRICE_USD)} ≈{" "}
+            {formatNgn(ramadanPriceNgn)})
           </button>
         </div>
 
         <div className="flex flex-wrap items-center justify-between lg:justify-end gap-4">
           <div className="text-xs text-slate-700">
-            <strong>Fixed Checkout</strong> ={" "}
-            <span className="font-mono">{formatUsd(fixedCheckoutUsd)}</span> ×{" "}
+            <strong>{packageMode} Price</strong> ={" "}
+            <span className="font-mono">
+              {formatUsd(currentPackagePriceUsd)}
+            </span>{" "}
+            ×{" "}
             <span className="font-mono">
               ₦{activeRate.toLocaleString("en-NG")}
             </span>{" "}
             ={" "}
             <strong className="text-emerald-700">
-              {formatNgn(fixedCheckoutNgn)}
+              {formatNgn(currentPackagePriceNgn)}
             </strong>
           </div>
 
@@ -635,18 +625,9 @@ function UmrahVisaFileDesk() {
         </div>
       </div>
 
-      {/* Tier Cards: Price Changes Per Selected Tier in USD ($) with NGN Conversion */}
+      {/* Tier Cards: Normal tiers share Normal price; Ramadan tiers share Ramadan price */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {visibleTiers.map((tier) => {
-          const discountedUsd = getDiscountedUsdUnitPrice(
-            tier.marketPriceUsd,
-            tier.discountPercent
-          );
-          const convertedNgn = convertUsdToNgn(discountedUsd, activeRate);
-          const marketConvertedNgn = convertUsdToNgn(
-            tier.marketPriceUsd,
-            activeRate
-          );
           const isSelected = tier.id === activeTier.id;
 
           return (
@@ -663,34 +644,24 @@ function UmrahVisaFileDesk() {
                 <span className="text-[10px] font-black uppercase px-2.5 py-1 rounded bg-[#062148] text-white">
                   {tier.tierLabel}
                 </span>
-                <span className="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                  {tier.discountPercent}% OFF
+                <span className="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-[#062148]">
+                  {packageMode}
                 </span>
               </div>
               <div className="font-bold text-slate-900 mt-2">{tier.title}</div>
               <div className="text-xs text-slate-500 mt-0.5">{tier.note}</div>
 
               <div className="mt-3 pt-2 border-t border-slate-100 flex flex-wrap items-baseline gap-2">
-                <span className="text-xs line-through text-slate-400">
-                  {formatUsd(tier.marketPriceUsd)}
-                </span>
                 <span className="text-lg font-black text-[#062148]">
-                  {formatUsd(discountedUsd)}
+                  {formatUsd(currentPackagePriceUsd)}
                 </span>
-                <span className="text-[11px] text-slate-500">/ tier</span>
                 <span className="text-xs font-extrabold text-emerald-700 ml-auto">
-                  ≈ {formatNgn(convertedNgn)}
+                  ≈ {formatNgn(currentPackagePriceNgn)}
                 </span>
               </div>
 
-              <div className="flex items-center justify-between text-[11px] text-slate-500 mt-1">
-                <span>
-                  Processing: <strong>{tier.processingTime}</strong> • Min:{" "}
-                  <strong>{tier.minApplicants}</strong>
-                </span>
-                <span className="line-through text-[10px]">
-                  {formatNgn(marketConvertedNgn)}
-                </span>
+              <div className="text-[11px] text-slate-500 mt-1">
+                Processing: <strong>{tier.processingTime}</strong>
               </div>
             </div>
           );
@@ -709,46 +680,38 @@ function UmrahVisaFileDesk() {
           onSubmit={handleSubmitApplication}
           className="bg-white p-6 rounded-2xl border border-slate-200 space-y-4"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
+          {/* Price Banner at Top of Form */}
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100 bg-slate-50/90 p-3.5 rounded-xl">
             <div>
               <div className="text-xs font-bold uppercase text-amber-700">
-                SELECTED TIER ({packageMode}): {activeTier.title} — Tier Price:{" "}
-                {formatUsd(tierDiscountedUsd)} ({formatNgn(tierDiscountedNgn)}{" "}
-                <span className="line-through text-slate-400 font-normal">
-                  {formatUsd(tierMarketUsd)} / {formatNgn(tierMarketNgn)}
-                </span>
-                )
+                SELECTED PACKAGE: {packageMode} ({activeTier.title})
               </div>
               <div className="text-sm font-black text-[#062148] mt-0.5">
-                Single Payment Price at Checkout: {formatUsd(fixedCheckoutUsd)}{" "}
-                (
+                Package Price: {formatUsd(currentPackagePriceUsd)} (
                 <span className="text-emerald-700">
-                  {formatNgn(fixedCheckoutNgn)}
+                  {formatNgn(currentPackagePriceNgn)}
                 </span>
                 )
               </div>
             </div>
-            <div className="text-xs font-bold text-[#062148] bg-amber-100/80 px-3 py-1 rounded-full">
-              Fixed Checkout Rate
+            <div className="text-xs font-bold text-[#062148] bg-amber-100 px-3 py-1 rounded-full">
+              {packageMode} Rate
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold uppercase text-slate-700 mb-1">
-                Number of Applicants (Min {activeTier.minApplicants})
+                Number of Applicants
               </label>
               <input
                 type="number"
-                min={activeTier.minApplicants}
+                min={1}
                 max={100}
                 value={effectiveCount}
                 onChange={(e) =>
                   setApplicantCount(
-                    Math.max(
-                      activeTier.minApplicants,
-                      parseInt(e.target.value || "1", 10)
-                    )
+                    Math.max(1, parseInt(e.target.value || "1", 10))
                   )
                 }
                 className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
@@ -910,6 +873,19 @@ function UmrahVisaFileDesk() {
             </div>
           </div>
 
+          {/* Price Summary Right Above Submit Button */}
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100 bg-amber-50/70 px-4 py-3 rounded-xl">
+            <span className="text-xs font-extrabold uppercase text-slate-700">
+              {packageMode} Package Amount:
+            </span>
+            <span className="text-sm font-black text-[#062148]">
+              {formatUsd(currentPackagePriceUsd)}{" "}
+              <span className="text-emerald-700">
+                ({formatNgn(currentPackagePriceNgn)})
+              </span>
+            </span>
+          </div>
+
           <button
             type="submit"
             disabled={submitting}
@@ -917,7 +893,7 @@ function UmrahVisaFileDesk() {
           >
             {submitting
               ? "Submitting Umrah File..."
-              : `Submit ${packageMode} Application (${formatUsd(fixedCheckoutUsd)} ≈ ${formatNgn(fixedCheckoutNgn)})`}
+              : `Submit ${packageMode} — ${formatUsd(currentPackagePriceUsd)} (${formatNgn(currentPackagePriceNgn)})`}
           </button>
         </form>
       )}
@@ -931,7 +907,8 @@ function UmrahVisaFileDesk() {
                 SAVED IN DATABASE • REF: {savedApp.referenceId}
               </span>
               <h4 className="text-lg font-black text-[#062148]">
-                {savedApp.applicant?.fullName} — {savedApp.tierTitle}
+                {savedApp.applicant?.fullName} — {savedApp.packageMode} (
+                {savedApp.tierTitle})
               </h4>
             </div>
             <button
@@ -948,26 +925,21 @@ function UmrahVisaFileDesk() {
 
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs bg-slate-50 p-4 rounded-xl">
             <div>
-              <span className="text-slate-500 block">Selected Tier Price</span>
-              <strong>
-                {formatUsd(savedApp.tierDisplayUsd)} (
-                {formatNgn(savedApp.tierDisplayNgn)})
-              </strong>
+              <span className="text-slate-500 block">Selected Package</span>
+              <strong>{savedApp.packageMode}</strong>
             </div>
             <div>
               <span className="text-slate-500 block">Travel Window</span>
               <strong>{savedApp.travelWindow}</strong>
             </div>
             <div>
-              <span className="text-slate-500 block">Fixed Payment (USD)</span>
+              <span className="text-slate-500 block">Package (USD)</span>
               <strong className="text-[#062148]">
                 {formatUsd(savedApp.payableAmountUsd)}
               </strong>
             </div>
             <div>
-              <span className="text-slate-500 block">
-                Fixed Paystack (NGN)
-              </span>
+              <span className="text-slate-500 block">Paystack (NGN)</span>
               <strong className="text-emerald-700">
                 {formatNgn(savedApp.payableAmountNgn)}
               </strong>
@@ -977,8 +949,7 @@ function UmrahVisaFileDesk() {
           {!receipt ? (
             <div className="space-y-4">
               <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 text-xs text-slate-700">
-                <strong>Direct Paystack Payment:</strong> Regardless of the tier
-                selected, the single fixed payment amount is{" "}
+                <strong>Direct Paystack Payment ({savedApp.packageMode}):</strong>{" "}
                 <strong>{formatUsd(savedApp.payableAmountUsd)}</strong> (
                 <strong>{formatNgn(savedApp.payableAmountNgn)}</strong> at{" "}
                 <strong>
