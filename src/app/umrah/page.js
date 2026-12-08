@@ -1,3 +1,4 @@
+"use client";
 import React, { useState } from "react";
 
 const RAMADAN_VISA_TIERS = [
