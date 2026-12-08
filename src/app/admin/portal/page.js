@@ -1,21 +1,22 @@
 "use client";
 import React, { useState, useEffect, useMemo } from "react";
 import { db } from "../../../lib/firebase";
+import { getAuth, onAuthStateChanged, signOut } from "firebase/auth";
 import {
   collection,
   getDocs,
   addDoc,
   doc,
+  getDoc,
   updateDoc,
   deleteDoc,
   serverTimestamp,
   orderBy,
   query,
+  where,
 } from "firebase/firestore";
 import Link from "next/link";
-
-const ADMIN_PASSCODE =
-  process.env.NEXT_PUBLIC_ADMIN_ACCESS_CODE || "AYAX-ADMIN-2026";
+import { useRouter } from "next/navigation";
 
 const STATUS_OPTIONS = ["Pending", "Processing", "Approved"];
 
@@ -60,11 +61,13 @@ const formatTimestamp = (ts) => {
 };
 
 export default function AdminPortalCommandPage() {
+  const router = useRouter();
+  const auth = useMemo(() => getAuth(db.app), []);
+
   // Admin Authentication State
+  const [authChecking, setAuthChecking] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [adminEmail, setAdminEmail] = useState("admin@ayaxglobal.com");
-  const [adminPasscodeInput, setAdminPasscodeInput] = useState("");
-  const [loginError, setLoginError] = useState("");
+  const [adminEmail, setAdminEmail] = useState("");
 
   // Dashboard Data State
   const [accounts, setAccounts] = useState([]);
@@ -92,13 +95,65 @@ export default function AdminPortalCommandPage() {
   const [deletingGalleryId, setDeletingGalleryId] = useState(null);
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const savedSession = sessionStorage.getItem("ayax_admin_session");
-      if (savedSession === "authenticated") {
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      try {
+        if (!user) {
+          setIsAuthenticated(false);
+          setAuthChecking(false);
+          return;
+        }
+
+        const cleanEmail = (user.email || "").trim().toLowerCase();
+        let isAdmin = false;
+
+        const uidSnap = await getDoc(doc(db, "users", user.uid));
+        if (uidSnap.exists() && uidSnap.data()?.role === "admin") {
+          isAdmin = true;
+        } else if (cleanEmail) {
+          const q = query(
+            collection(db, "users"),
+            where("email", "==", cleanEmail)
+          );
+          const emailSnap = await getDocs(q);
+          emailSnap.forEach((d) => {
+            if (d.data()?.role === "admin") {
+              isAdmin = true;
+            }
+          });
+        }
+
+        if (!isAdmin) {
+          await signOut(auth);
+          if (typeof window !== "undefined") {
+            sessionStorage.removeItem("sevenvisa_admin_session");
+            sessionStorage.removeItem("sevenvisa_admin_email");
+            sessionStorage.removeItem("sevenvisa_admin_uid");
+          }
+          setIsAuthenticated(false);
+          setAuthChecking(false);
+          return;
+        }
+
+        setAdminEmail(cleanEmail || "Admin");
         setIsAuthenticated(true);
+
+        if (typeof window !== "undefined") {
+          sessionStorage.setItem("sevenvisa_admin_session", "authenticated");
+          if (cleanEmail) {
+            sessionStorage.setItem("sevenvisa_admin_email", cleanEmail);
+          }
+          sessionStorage.setItem("sevenvisa_admin_uid", user.uid);
+        }
+      } catch (err) {
+        console.error("Admin session verification error:", err);
+        setIsAuthenticated(false);
+      } finally {
+        setAuthChecking(false);
       }
-    }
-  }, []);
+    });
+
+    return () => unsubscribe();
+  }, [auth]);
 
   const recordHistory = async ({
     actionType,
@@ -206,36 +261,30 @@ export default function AdminPortalCommandPage() {
     }
   }, [isAuthenticated]);
 
-  const handleAdminLogin = (e) => {
-    e.preventDefault();
-    if (!adminEmail.trim()) {
-      setLoginError("Please enter your admin email.");
-      return;
-    }
-    if (adminPasscodeInput.trim() !== ADMIN_PASSCODE) {
-      setLoginError("Invalid admin security passcode.");
-      return;
-    }
-    setLoginError("");
-    setIsAuthenticated(true);
-    if (typeof window !== "undefined") {
-      sessionStorage.setItem("ayax_admin_session", "authenticated");
-    }
-  };
-
   const handleAdminLogout = async () => {
     await recordHistory({
       actionType: "ADMIN_LOGOUT",
       applicationId: "SESSION",
-      applicantName: adminEmail,
+      applicantName: adminEmail || "Admin",
       category: "auth",
       details: "Admin logged out of the command center.",
     });
-    setIsAuthenticated(false);
-    setAdminPasscodeInput("");
+
+    try {
+      await signOut(auth);
+    } catch (err) {
+      console.error("Sign out error:", err);
+    }
+
     if (typeof window !== "undefined") {
+      sessionStorage.removeItem("sevenvisa_admin_session");
+      sessionStorage.removeItem("sevenvisa_admin_email");
+      sessionStorage.removeItem("sevenvisa_admin_uid");
       sessionStorage.removeItem("ayax_admin_session");
     }
+
+    setIsAuthenticated(false);
+    router.push("/login?role=admin");
   };
 
   const handleGalleryFileChange = (e) => {
@@ -248,7 +297,6 @@ export default function AdminPortalCommandPage() {
       return;
     }
 
-    // Keep image size reasonable for Firestore / smooth gallery loading
     const maxBytes = 1.5 * 1024 * 1024;
     if (file.size > maxBytes) {
       alert(
@@ -287,7 +335,7 @@ export default function AdminPortalCommandPage() {
         country: galleryForm.country.trim() || "Global",
         caption: galleryForm.caption.trim(),
         imageUrl: galleryForm.imageUrl.trim(),
-        uploadedBy: adminEmail,
+        uploadedBy: adminEmail || "Admin",
         createdAt: serverTimestamp(),
       };
 
@@ -538,74 +586,50 @@ export default function AdminPortalCommandPage() {
     }
   };
 
-  // ADMIN LOGIN SCREEN
+  // Loading / Redirect to /login if not authenticated as Firebase Admin
+  if (authChecking) {
+    return (
+      <div className="min-h-screen bg-[#031126] flex items-center justify-center p-6">
+        <div className="bg-white rounded-[28px] px-8 py-6 shadow-xl text-center space-y-2">
+          <p className="text-sm font-black uppercase text-[#062148]">
+            Verifying Firebase Admin Session...
+          </p>
+          <p className="text-xs font-mono text-slate-500">
+            Checking role=&quot;admin&quot; in Firestore
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen bg-[#031126] flex items-center justify-center p-6">
-        <div className="bg-white w-full max-w-lg rounded-[36px] p-8 sm:p-10 shadow-2xl border-t-[10px] border-[#b48629] space-y-6">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-mono font-black uppercase tracking-widest text-[#b48629]">
-              Restricted Admin Command Center
-            </span>
+        <div className="bg-white w-full max-w-md rounded-[36px] p-8 shadow-2xl border-t-[10px] border-[#b48629] space-y-5 text-center">
+          <span className="text-[10px] font-mono font-black uppercase tracking-widest text-[#b48629] block">
+            Restricted Admin Command Center
+          </span>
+          <h1 className="text-2xl font-black text-[#062148] uppercase italic">
+            Admin Sign In Required
+          </h1>
+          <p className="text-xs text-slate-600">
+            Please sign in through the unified portal login using your Firebase
+            Admin account.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-3 pt-2">
+            <Link
+              href="/login?role=admin"
+              className="flex-1 py-3.5 rounded-2xl font-black text-xs uppercase tracking-wider bg-[#062148] hover:bg-[#b48629] hover:text-[#062148] text-white transition shadow-lg"
+            >
+              Go to Portal Login →
+            </Link>
             <Link
               href="/"
-              className="text-xs font-black text-[#062148] hover:text-[#b48629] uppercase"
+              className="py-3.5 px-5 rounded-2xl font-black text-xs uppercase tracking-wider bg-slate-100 hover:bg-slate-200 text-[#062148] transition"
             >
               ← Home
             </Link>
           </div>
-
-          <div>
-            <h1 className="text-3xl font-black text-[#062148] uppercase italic tracking-tight">
-              Admin Sign In
-            </h1>
-            <p className="text-xs text-slate-600 mt-1">
-              Sign in to manage all applicants, track total payments, issue
-              documents, publish gallery proofs, and view audit history.
-            </p>
-          </div>
-
-          {loginError && (
-            <div className="bg-red-50 border border-red-200 text-red-700 text-xs font-bold p-4 rounded-2xl">
-              {loginError}
-            </div>
-          )}
-
-          <form onSubmit={handleAdminLogin} className="space-y-5">
-            <div>
-              <label className="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">
-                Admin Email *
-              </label>
-              <input
-                type="email"
-                required
-                value={adminEmail}
-                onChange={(e) => setAdminEmail(e.target.value)}
-                className="w-full border-b-2 border-slate-200 focus:border-[#062148] py-2.5 outline-none font-bold text-slate-900"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">
-                Admin Security Passcode *
-              </label>
-              <input
-                type="password"
-                required
-                value={adminPasscodeInput}
-                onChange={(e) => setAdminPasscodeInput(e.target.value)}
-                placeholder="Enter admin passcode"
-                className="w-full border-b-2 border-slate-200 focus:border-[#062148] py-2.5 outline-none font-bold text-slate-900"
-              />
-            </div>
-
-            <button
-              type="submit"
-              className="w-full py-4 rounded-2xl font-black text-sm uppercase tracking-wider bg-[#062148] hover:bg-[#b48629] hover:text-[#062148] text-white transition shadow-xl cursor-pointer"
-            >
-              SIGN IN TO ADMIN PANEL →
-            </button>
-          </form>
         </div>
       </div>
     );
@@ -894,62 +918,59 @@ export default function AdminPortalCommandPage() {
                 </button>
               </div>
 
-              {selectedAccount &&
-                activeRightTab !== "history" &&
-                activeRightTab !== "gallery" && (
-                  <button
-                    type="button"
-                    disabled={deletingId === selectedAccount.id}
-                    onClick={() => handleDeleteAccount(selectedAccount)}
-                    className="bg-red-50 hover:bg-red-600 text-red-700 hover:text-white border border-red-200 text-[11px] font-black px-3.5 py-2 rounded-xl uppercase tracking-wider transition cursor-pointer"
-                  >
-                    {deletingId === selectedAccount.id
-                      ? "Deleting..."
-                      : "🗑 Delete Account"}
-                  </button>
-                )}
+              {selectedAccount && activeRightTab !== "gallery" && (
+                <button
+                  type="button"
+                  disabled={deletingId === selectedAccount.id}
+                  onClick={() => handleDeleteAccount(selectedAccount)}
+                  className="bg-red-50 hover:bg-red-600 text-red-700 hover:text-white border border-red-200 text-xs font-black px-3.5 py-2 rounded-xl uppercase tracking-wider transition cursor-pointer"
+                >
+                  {deletingId === selectedAccount.id
+                    ? "Deleting..."
+                    : "🗑 Delete Account"}
+                </button>
+              )}
             </div>
 
-            {/* TAB 1: CONTROL, STATUS & DOCUMENT ISSUANCE */}
+            {/* TAB 1: CONTROL & ISSUED DOCUMENTS */}
             {activeRightTab === "manage" &&
               (!selectedAccount ? (
-                <p className="text-xs font-mono text-slate-500 py-12 text-center">
-                  Select an applicant to manage status and issue documents.
+                <p className="text-xs font-mono text-slate-500 py-16 text-center">
+                  Select an applicant on the left to manage status and documents.
                 </p>
               ) : (
-                <div className="space-y-6">
-                  <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="space-y-5">
+                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
                     <div>
-                      <span className="text-[10px] font-mono font-black uppercase tracking-widest text-[#b48629]">
-                        {selectedAccount.category} •{" "}
-                        {selectedAccount.destinationCountry}
+                      <span className="text-[10px] font-mono font-black uppercase text-[#b48629]">
+                        {selectedAccount.applicationId} •{" "}
+                        {selectedAccount.category}
                       </span>
-                      <h2 className="text-2xl font-black text-[#062148] uppercase">
+                      <h3 className="text-xl font-black text-[#062148]">
                         {selectedAccount.fullName}
-                      </h2>
-                      <p className="text-xs font-mono text-slate-600 mt-1">
-                        ID: <strong>{selectedAccount.applicationId}</strong> •
-                        Paid: <strong>{selectedAccount.amountPaid || "—"}</strong>{" "}
-                        • Ref: <strong>{selectedAccount.paymentRef || "—"}</strong>
+                      </h3>
+                      <p className="text-xs font-mono text-slate-500">
+                        {selectedAccount.email} • {selectedAccount.phone || "N/A"}
                       </p>
                     </div>
-
-                    <div className="bg-slate-100 px-3.5 py-2 rounded-xl text-xs font-mono">
-                      <span className="text-slate-400 block text-[10px]">
-                        LOGIN PASSWORD
+                    <div className="text-right">
+                      <span className="text-[10px] font-mono uppercase text-slate-400 block">
+                        Paid Amount
                       </span>
-                      <strong className="text-[#062148]">
-                        {selectedAccount.password || "—"}
+                      <strong className="text-sm font-black text-emerald-700">
+                        {selectedAccount.amountPaid || "Confirmed"}
                       </strong>
+                      <span className="text-[10px] font-mono text-slate-500 block">
+                        Ref: {selectedAccount.paymentRef || "N/A"}
+                      </span>
                     </div>
                   </div>
 
-                  {/* Status Controls */}
-                  <div className="space-y-2">
-                    <label className="block text-[10px] font-black text-slate-500 uppercase tracking-wider">
+                  <div>
+                    <label className="block text-[10px] font-black uppercase text-slate-500 mb-2">
                       Application Status
                     </label>
-                    <div className="grid grid-cols-3 gap-3">
+                    <div className="grid grid-cols-3 gap-2">
                       {STATUS_OPTIONS.map((st) => {
                         const active = activeDraft.status === st;
                         return (
@@ -959,10 +980,14 @@ export default function AdminPortalCommandPage() {
                             onClick={() =>
                               updateDraftField(selectedAccount.id, "status", st)
                             }
-                            className={`py-3 rounded-xl font-black text-xs uppercase tracking-wider border-2 transition cursor-pointer ${
+                            className={`py-2.5 rounded-xl text-xs font-black uppercase transition cursor-pointer ${
                               active
-                                ? "bg-[#062148] text-amber-300 border-[#062148] shadow"
-                                : "bg-slate-50 text-slate-700 border-slate-200 hover:border-[#b48629]"
+                                ? st === "Approved"
+                                  ? "bg-emerald-600 text-white shadow"
+                                  : st === "Processing"
+                                  ? "bg-blue-700 text-white shadow"
+                                  : "bg-[#062148] text-white shadow"
+                                : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                             }`}
                           >
                             {st}
@@ -972,10 +997,9 @@ export default function AdminPortalCommandPage() {
                     </div>
                   </div>
 
-                  {/* Case Officer Note */}
                   <div>
-                    <label className="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">
-                      Case Officer Note (Shown on Applicant Dashboard)
+                    <label className="block text-[10px] font-black uppercase text-slate-500 mb-1">
+                      Admin Case Note (Visible to Applicant)
                     </label>
                     <textarea
                       rows={3}
@@ -987,125 +1011,69 @@ export default function AdminPortalCommandPage() {
                           e.target.value
                         )
                       }
-                      placeholder="Write instructions, interview date, or approval note..."
+                      placeholder="Enter processing update, embassy appointment info, or document instructions..."
                       className="w-full border-2 border-slate-200 focus:border-[#062148] rounded-2xl p-3 text-xs font-medium text-slate-800 outline-none"
                     />
                   </div>
 
-                  {/* Issued Document URLs */}
-                  <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-4">
-                    <h3 className="text-xs font-black uppercase tracking-wider text-[#062148]">
-                      Official Document Download URLs
-                    </h3>
+                  <div className="space-y-3">
+                    <h4 className="text-xs font-black uppercase text-[#062148]">
+                      Issued Documents & Letters (URLs)
+                    </h4>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                      <div>
-                        <label className="block text-[10px] font-black text-slate-500 uppercase mb-1">
-                          Offer Letter URL (Work Visa)
+                    {[
+                      {
+                        key: "offerLetterUrl",
+                        label: "Job / Offer Letter URL",
+                      },
+                      {
+                        key: "admissionLetterUrl",
+                        label: "Admission Letter URL",
+                      },
+                      {
+                        key: "scholarshipLetterUrl",
+                        label: "Scholarship Award Letter URL",
+                      },
+                      {
+                        key: "visaDocumentUrl",
+                        label: "Approved Visa / Travel Doc URL",
+                      },
+                      {
+                        key: "travelItineraryUrl",
+                        label: "Flight / Travel Itinerary URL",
+                      },
+                    ].map((docField) => (
+                      <div key={docField.key}>
+                        <label className="block text-[10px] font-mono font-bold uppercase text-slate-500 mb-1">
+                          {docField.label}
                         </label>
                         <input
                           type="url"
-                          value={activeDraft.offerLetterUrl || ""}
+                          value={activeDraft[docField.key] || ""}
                           onChange={(e) =>
                             updateDraftField(
                               selectedAccount.id,
-                              "offerLetterUrl",
+                              docField.key,
                               e.target.value
                             )
                           }
-                          placeholder="https://.../offer-letter.pdf"
-                          className="w-full border-2 border-slate-200 focus:border-[#062148] rounded-xl px-3 py-2 bg-white font-mono"
+                          placeholder="https://..."
+                          className="w-full border border-slate-300 focus:border-[#062148] rounded-xl px-3 py-2 text-xs font-mono text-slate-800 outline-none"
                         />
                       </div>
-
-                      <div>
-                        <label className="block text-[10px] font-black text-slate-500 uppercase mb-1">
-                          Admission Letter URL (Scholarship)
-                        </label>
-                        <input
-                          type="url"
-                          value={activeDraft.admissionLetterUrl || ""}
-                          onChange={(e) =>
-                            updateDraftField(
-                              selectedAccount.id,
-                              "admissionLetterUrl",
-                              e.target.value
-                            )
-                          }
-                          placeholder="https://.../admission-letter.pdf"
-                          className="w-full border-2 border-slate-200 focus:border-[#062148] rounded-xl px-3 py-2 bg-white font-mono"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-[10px] font-black text-slate-500 uppercase mb-1">
-                          Scholarship Award Letter URL
-                        </label>
-                        <input
-                          type="url"
-                          value={activeDraft.scholarshipLetterUrl || ""}
-                          onChange={(e) =>
-                            updateDraftField(
-                              selectedAccount.id,
-                              "scholarshipLetterUrl",
-                              e.target.value
-                            )
-                          }
-                          placeholder="https://.../scholarship-letter.pdf"
-                          className="w-full border-2 border-slate-200 focus:border-[#062148] rounded-xl px-3 py-2 bg-white font-mono"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-[10px] font-black text-slate-500 uppercase mb-1">
-                          Approved Visa URL (Work / Study / Visit)
-                        </label>
-                        <input
-                          type="url"
-                          value={activeDraft.visaDocumentUrl || ""}
-                          onChange={(e) =>
-                            updateDraftField(
-                              selectedAccount.id,
-                              "visaDocumentUrl",
-                              e.target.value
-                            )
-                          }
-                          placeholder="https://.../approved-visa.pdf"
-                          className="w-full border-2 border-slate-200 focus:border-[#062148] rounded-xl px-3 py-2 bg-white font-mono"
-                        />
-                      </div>
-
-                      <div className="sm:col-span-2">
-                        <label className="block text-[10px] font-black text-slate-500 uppercase mb-1">
-                          Travel Itinerary URL (Visit Visa)
-                        </label>
-                        <input
-                          type="url"
-                          value={activeDraft.travelItineraryUrl || ""}
-                          onChange={(e) =>
-                            updateDraftField(
-                              selectedAccount.id,
-                              "travelItineraryUrl",
-                              e.target.value
-                            )
-                          }
-                          placeholder="https://.../travel-itinerary.pdf"
-                          className="w-full border-2 border-slate-200 focus:border-[#062148] rounded-xl px-3 py-2 bg-white font-mono"
-                        />
-                      </div>
-                    </div>
+                    ))}
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="flex flex-wrap gap-3 pt-2">
                     <button
                       type="button"
                       disabled={savingId === selectedAccount.id}
                       onClick={() => handleSaveAccount(selectedAccount)}
-                      className="py-4 rounded-2xl font-black text-xs sm:text-sm uppercase tracking-wider bg-[#062148] hover:bg-[#b48629] hover:text-[#062148] text-white transition shadow-xl cursor-pointer"
+                      className="flex-1 py-3.5 rounded-2xl font-black text-xs uppercase tracking-wider bg-[#062148] hover:bg-[#b48629] hover:text-[#062148] text-white transition shadow-lg cursor-pointer"
                     >
                       {savingId === selectedAccount.id
-                        ? "SAVING..."
-                        : "SAVE CHANGES →"}
+                        ? "Saving..."
+                        : "Save Changes"}
                     </button>
 
                     <button
@@ -1114,132 +1082,108 @@ export default function AdminPortalCommandPage() {
                       onClick={() =>
                         handleSaveAccount(selectedAccount, "Approved")
                       }
-                      className="py-4 rounded-2xl font-black text-xs sm:text-sm uppercase tracking-wider bg-emerald-600 hover:bg-emerald-700 text-white transition shadow-xl cursor-pointer"
+                      className="px-6 py-3.5 rounded-2xl font-black text-xs uppercase tracking-wider bg-emerald-600 hover:bg-emerald-700 text-white transition shadow-lg cursor-pointer"
                     >
-                      ✓ SAVE & APPROVE APPLICATION
+                      ✓ Approve File
                     </button>
                   </div>
                 </div>
               ))}
 
-            {/* TAB 2: FULL APPLICANT DOSSIER */}
+            {/* TAB 2: FULL APPLICANT DETAILS */}
             {activeRightTab === "dossier" &&
               (!selectedAccount ? (
-                <p className="text-xs font-mono text-slate-500 py-12 text-center">
-                  Select an applicant to view complete details.
+                <p className="text-xs font-mono text-slate-500 py-16 text-center">
+                  Select an applicant to view full dossier details.
                 </p>
               ) : (
-                <div className="space-y-4">
-                  <h2 className="text-lg font-black text-[#062148] uppercase italic">
-                    Complete Applicant Dossier — {selectedAccount.applicationId}
-                  </h2>
+                <div className="space-y-4 text-xs">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <div>
+                      <span className="text-[10px] font-mono font-black uppercase text-[#b48629]">
+                        Complete Applicant Record
+                      </span>
+                      <h3 className="text-lg font-black text-[#062148]">
+                        {selectedAccount.fullName} ({selectedAccount.applicationId})
+                      </h3>
+                    </div>
+                    <span className="font-mono font-bold text-emerald-700">
+                      {selectedAccount.amountPaid || "Paid"}
+                    </span>
+                  </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">
-                    <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
-                      <span className="text-slate-400 block text-[10px]">
-                        FULL NAME
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                    <div>
+                      <span className="text-[10px] font-mono uppercase text-slate-400 block">
+                        Email Address
                       </span>
-                      <strong className="text-slate-900">
-                        {selectedAccount.fullName}
+                      <strong className="text-slate-800">
+                        {selectedAccount.email || "N/A"}
                       </strong>
                     </div>
-                    <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
-                      <span className="text-slate-400 block text-[10px]">
-                        CATEGORY & STATUS
+                    <div>
+                      <span className="text-[10px] font-mono uppercase text-slate-400 block">
+                        Phone Number
                       </span>
-                      <strong className="text-slate-900">
-                        {selectedAccount.category} • {selectedAccount.status}
+                      <strong className="text-slate-800">
+                        {selectedAccount.phone || "N/A"}
                       </strong>
                     </div>
-                    <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
-                      <span className="text-slate-400 block text-[10px]">
-                        EMAIL
+                    <div>
+                      <span className="text-[10px] font-mono uppercase text-slate-400 block">
+                        Category / Track
                       </span>
-                      <strong className="text-slate-900">
-                        {selectedAccount.email}
+                      <strong className="text-slate-800">
+                        {selectedAccount.category || "N/A"}
                       </strong>
                     </div>
-                    <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
-                      <span className="text-slate-400 block text-[10px]">
-                        PHONE NUMBER
+                    <div>
+                      <span className="text-[10px] font-mono uppercase text-slate-400 block">
+                        Destination Country
                       </span>
-                      <strong className="text-slate-900">
-                        {selectedAccount.phone || "—"}
+                      <strong className="text-slate-800">
+                        {selectedAccount.destinationCountry || "N/A"}
                       </strong>
                     </div>
-                    <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
-                      <span className="text-slate-400 block text-[10px]">
-                        DESTINATION COUNTRY
+                    <div>
+                      <span className="text-[10px] font-mono uppercase text-slate-400 block">
+                        Payment Reference
                       </span>
-                      <strong className="text-slate-900">
-                        {selectedAccount.destinationCountry || "—"}
+                      <strong className="font-mono text-slate-800">
+                        {selectedAccount.paymentRef || "N/A"}
                       </strong>
                     </div>
-                    <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
-                      <span className="text-slate-400 block text-[10px]">
-                        PROGRAM / ROLE
-                      </span>
-                      <strong className="text-slate-900">
-                        {selectedAccount.programOrRole || "—"}
-                      </strong>
-                    </div>
-                    <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
-                      <span className="text-slate-400 block text-[10px]">
-                        INSTITUTION / EMPLOYER
-                      </span>
-                      <strong className="text-slate-900">
-                        {selectedAccount.institutionOrEmployer || "—"}
-                      </strong>
-                    </div>
-                    <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
-                      <span className="text-slate-400 block text-[10px]">
-                        AMOUNT PAID & PAYMENT REF
-                      </span>
-                      <strong className="text-emerald-700">
-                        {selectedAccount.amountPaid || "—"} (
-                        {selectedAccount.paymentRef || "—"})
-                      </strong>
-                    </div>
-                    <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
-                      <span className="text-slate-400 block text-[10px]">
-                        PORTAL CREDENTIALS
+                    <div>
+                      <span className="text-[10px] font-mono uppercase text-slate-400 block">
+                        Current Status
                       </span>
                       <strong className="text-[#062148]">
-                        ID: {selectedAccount.applicationId} / Pass:{" "}
-                        {selectedAccount.password || "—"}
-                      </strong>
-                    </div>
-                    <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
-                      <span className="text-slate-400 block text-[10px]">
-                        CREATED AT
-                      </span>
-                      <strong className="text-slate-900">
-                        {formatTimestamp(selectedAccount.createdAt)}
+                        {selectedAccount.status || "Pending"}
                       </strong>
                     </div>
                   </div>
 
-                  {selectedAccount.extraDetails &&
-                    Object.keys(selectedAccount.extraDetails).length > 0 && (
-                      <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-2">
-                        <span className="text-[10px] font-black uppercase text-slate-500 block">
-                          Additional Submitted Fields
-                        </span>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-mono">
-                          {Object.entries(selectedAccount.extraDetails).map(
+                  {selectedAccount.formData &&
+                    typeof selectedAccount.formData === "object" && (
+                      <div className="space-y-2">
+                        <h4 className="text-[11px] font-black uppercase text-[#062148]">
+                          Submitted Application Fields
+                        </h4>
+                        <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-2 max-h-[380px] overflow-y-auto">
+                          {Object.entries(selectedAccount.formData).map(
                             ([k, v]) => (
                               <div
                                 key={k}
-                                className="bg-white p-2.5 rounded-xl border border-slate-200"
+                                className="flex flex-col sm:flex-row sm:justify-between gap-1 border-b border-slate-200/70 pb-1.5 last:border-b-0"
                               >
-                                <span className="text-slate-400 text-[10px] block uppercase">
+                                <span className="font-mono text-[11px] text-slate-500">
                                   {k}
                                 </span>
-                                <strong className="text-slate-800">
-                                  {typeof v === "object"
+                                <span className="font-bold text-slate-800 break-all sm:text-right">
+                                  {typeof v === "object" && v !== null
                                     ? JSON.stringify(v)
-                                    : String(v || "—")}
-                                </strong>
+                                    : String(v ?? "")}
+                                </span>
                               </div>
                             )
                           )}
@@ -1249,27 +1193,21 @@ export default function AdminPortalCommandPage() {
                 </div>
               ))}
 
-            {/* TAB 3: SCROLLING PROOF GALLERY UPLOADER & MANAGER */}
+            {/* TAB 3: PROOF GALLERY UPLOAD & MANAGEMENT */}
             {activeRightTab === "gallery" && (
               <div className="space-y-6">
-                <div>
-                  <h2 className="text-lg font-black text-[#062148] uppercase italic">
-                    Publish Visas, Offer Letters & Success Photos to Gallery
-                  </h2>
-                  <p className="text-xs text-slate-500">
-                    Uploaded items stream continuously in the bottom gallery on
-                    the home page.
-                  </p>
-                </div>
-
                 <form
                   onSubmit={handlePublishGalleryItem}
-                  className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-4 text-xs"
+                  className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-4"
                 >
+                  <h3 className="text-sm font-black uppercase text-[#062148]">
+                    Publish Proof to Live Scrolling Gallery
+                  </h3>
+
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-[10px] font-black text-slate-500 uppercase mb-1">
-                        Proof / Photo Type *
+                      <label className="block text-[10px] font-black uppercase text-slate-500 mb-1">
+                        Proof Type
                       </label>
                       <select
                         value={galleryForm.proofType}
@@ -1279,7 +1217,7 @@ export default function AdminPortalCommandPage() {
                             proofType: e.target.value,
                           }))
                         }
-                        className="w-full border-2 border-slate-200 focus:border-[#062148] rounded-xl px-3 py-2 bg-white font-bold"
+                        className="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 bg-white"
                       >
                         {PROOF_TYPES.map((pt) => (
                           <option key={pt} value={pt}>
@@ -1290,12 +1228,11 @@ export default function AdminPortalCommandPage() {
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-black text-slate-500 uppercase mb-1">
-                        Destination Country *
+                      <label className="block text-[10px] font-black uppercase text-slate-500 mb-1">
+                        Country / Destination
                       </label>
                       <input
                         type="text"
-                        required
                         value={galleryForm.country}
                         onChange={(e) =>
                           setGalleryForm((prev) => ({
@@ -1303,45 +1240,63 @@ export default function AdminPortalCommandPage() {
                             country: e.target.value,
                           }))
                         }
-                        placeholder="e.g. United Kingdom, Canada, Poland"
-                        className="w-full border-2 border-slate-200 focus:border-[#062148] rounded-xl px-3 py-2 bg-white font-bold"
+                        placeholder="e.g. Poland, Canada, UK"
+                        className="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 bg-white"
                       />
                     </div>
+                  </div>
 
-                    <div>
-                      <label className="block text-[10px] font-black text-slate-500 uppercase mb-1">
-                        Title / Label *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={galleryForm.title}
-                        onChange={(e) =>
-                          setGalleryForm((prev) => ({
-                            ...prev,
-                            title: e.target.value,
-                          }))
-                        }
-                        placeholder="e.g. Approved Work Visa • Offer Letter Issued"
-                        className="w-full border-2 border-slate-200 focus:border-[#062148] rounded-xl px-3 py-2 bg-white font-bold"
-                      />
-                    </div>
+                  <div>
+                    <label className="block text-[10px] font-black uppercase text-slate-500 mb-1">
+                      Title
+                    </label>
+                    <input
+                      type="text"
+                      value={galleryForm.title}
+                      onChange={(e) =>
+                        setGalleryForm((prev) => ({
+                          ...prev,
+                          title: e.target.value,
+                        }))
+                      }
+                      placeholder="e.g. Work Permit Approved - Warsaw"
+                      className="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 bg-white"
+                    />
+                  </div>
 
+                  <div>
+                    <label className="block text-[10px] font-black uppercase text-slate-500 mb-1">
+                      Caption / Note
+                    </label>
+                    <input
+                      type="text"
+                      value={galleryForm.caption}
+                      onChange={(e) =>
+                        setGalleryForm((prev) => ({
+                          ...prev,
+                          caption: e.target.value,
+                        }))
+                      }
+                      placeholder="Short description shown with the proof card"
+                      className="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 bg-white"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
                     <div>
-                      <label className="block text-[10px] font-black text-slate-500 uppercase mb-1">
-                        Upload Image File (JPG / PNG / WEBP)
+                      <label className="block text-[10px] font-black uppercase text-slate-500 mb-1">
+                        Upload Image (Max 1.5 MB)
                       </label>
                       <input
                         type="file"
                         accept="image/*"
                         onChange={handleGalleryFileChange}
-                        className="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-black file:bg-[#062148] file:text-white cursor-pointer"
+                        className="w-full text-xs text-slate-600"
                       />
                     </div>
-
-                    <div className="sm:col-span-2">
-                      <label className="block text-[10px] font-black text-slate-500 uppercase mb-1">
-                        Image URL (Optional if file uploaded above)
+                    <div>
+                      <label className="block text-[10px] font-black uppercase text-slate-500 mb-1">
+                        Or Paste Image URL
                       </label>
                       <input
                         type="text"
@@ -1352,87 +1307,53 @@ export default function AdminPortalCommandPage() {
                             imageUrl: e.target.value,
                           }))
                         }
-                        placeholder="https://.../visa-or-offer-photo.jpg"
-                        className="w-full border-2 border-slate-200 focus:border-[#062148] rounded-xl px-3 py-2 bg-white font-mono"
-                      />
-                    </div>
-
-                    <div className="sm:col-span-2">
-                      <label className="block text-[10px] font-black text-slate-500 uppercase mb-1">
-                        Short Caption / Note
-                      </label>
-                      <input
-                        type="text"
-                        value={galleryForm.caption}
-                        onChange={(e) =>
-                          setGalleryForm((prev) => ({
-                            ...prev,
-                            caption: e.target.value,
-                          }))
-                        }
-                        placeholder="e.g. Client visa approved & offer letter issued for departure"
-                        className="w-full border-2 border-slate-200 focus:border-[#062148] rounded-xl px-3 py-2 bg-white"
+                        placeholder="https://..."
+                        className="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono text-slate-800 bg-white"
                       />
                     </div>
                   </div>
 
-                  {galleryForm.imageUrl && (
-                    <div className="pt-2 flex items-center gap-4">
-                      <img
-                        src={galleryForm.imageUrl}
-                        alt="Preview"
-                        className="w-24 h-20 object-cover rounded-xl border border-slate-300"
-                      />
-                      <span className="text-[11px] font-mono text-emerald-700 font-bold">
-                        Image preview ready to publish
-                      </span>
-                    </div>
-                  )}
-
                   <button
                     type="submit"
                     disabled={uploadingGallery}
-                    className="w-full py-3.5 rounded-2xl font-black text-xs uppercase tracking-wider bg-emerald-600 hover:bg-emerald-700 text-white transition shadow cursor-pointer"
+                    className="w-full py-3.5 rounded-2xl font-black text-xs uppercase tracking-wider bg-emerald-700 hover:bg-emerald-800 text-white transition shadow cursor-pointer"
                   >
                     {uploadingGallery
-                      ? "PUBLISHING TO GALLERY..."
-                      : "PUBLISH TO SCROLLING GALLERY →"}
+                      ? "Publishing Proof..."
+                      : "+ Publish to Scrolling Gallery"}
                   </button>
                 </form>
 
-                {/* Existing Gallery Items List */}
-                <div className="space-y-3 max-h-[340px] overflow-y-auto">
-                  <h3 className="text-xs font-black uppercase tracking-wider text-[#062148]">
-                    Published Gallery Items ({galleryItems.length})
-                  </h3>
-
+                <div className="space-y-3 max-h-[420px] overflow-y-auto">
                   {galleryItems.length === 0 ? (
-                    <p className="text-xs font-mono text-slate-400 py-4">
+                    <p className="text-xs font-mono text-slate-500 text-center py-8">
                       No gallery items published yet.
                     </p>
                   ) : (
                     galleryItems.map((item) => (
                       <div
                         key={item.id}
-                        className="flex items-center justify-between gap-4 p-3 rounded-2xl border border-slate-200 bg-slate-50"
+                        className="flex items-center justify-between gap-4 border border-slate-200 rounded-2xl p-3 bg-white"
                       >
                         <div className="flex items-center gap-3 min-w-0">
-                          <img
-                            src={item.imageUrl}
-                            alt={item.title}
-                            className="w-16 h-14 object-cover rounded-xl border border-slate-200 shrink-0"
-                          />
+                          {item.imageUrl && (
+                            <img
+                              src={item.imageUrl}
+                              alt={item.title || "Proof"}
+                              className="w-14 h-14 rounded-xl object-cover shrink-0 border border-slate-200"
+                            />
+                          )}
                           <div className="min-w-0">
                             <span className="text-[10px] font-mono font-black uppercase text-[#b48629] block">
-                              {item.proofType} • {item.country}
+                              {item.proofType} • {item.country || "Global"}
                             </span>
-                            <strong className="text-xs font-black text-[#062148] block truncate">
+                            <p className="text-xs font-black text-[#062148] truncate">
                               {item.title}
-                            </strong>
+                            </p>
                             {item.caption && (
-                              <span className="text-[11px] text-slate-500 block truncate">
+                              <p className="text-[11px] text-slate-500 truncate">
                                 {item.caption}
-                              </span>
+                              </p>
                             )}
                           </div>
                         </div>
@@ -1441,9 +1362,9 @@ export default function AdminPortalCommandPage() {
                           type="button"
                           disabled={deletingGalleryId === item.id}
                           onClick={() => handleDeleteGalleryItem(item)}
-                          className="bg-red-50 hover:bg-red-600 text-red-700 hover:text-white border border-red-200 text-[10px] font-black px-3 py-2 rounded-xl uppercase shrink-0 transition cursor-pointer"
+                          className="bg-red-50 hover:bg-red-600 text-red-700 hover:text-white border border-red-200 text-[10px] font-black px-3 py-1.5 rounded-xl uppercase transition shrink-0 cursor-pointer"
                         >
-                          {deletingGalleryId === item.id ? "..." : "Remove"}
+                          {deletingGalleryId === item.id ? "..." : "Delete"}
                         </button>
                       </div>
                     ))
@@ -1452,38 +1373,33 @@ export default function AdminPortalCommandPage() {
               </div>
             )}
 
-            {/* TAB 4: AUDIT & ACTIVITY HISTORY */}
+            {/* TAB 4: ACTIVITY & AUDIT HISTORY */}
             {activeRightTab === "history" && (
-              <div className="space-y-4 max-h-[620px] overflow-y-auto">
-                <h2 className="text-lg font-black text-[#062148] uppercase italic">
-                  Admin Action & Audit History
-                </h2>
-
+              <div className="space-y-3 max-h-[600px] overflow-y-auto">
                 {historyLogs.length === 0 ? (
-                  <p className="text-xs font-mono text-slate-500 py-8 text-center">
-                    No activity history recorded yet. Changes you make will
-                    appear here automatically.
+                  <p className="text-xs font-mono text-slate-500 text-center py-12">
+                    No activity logs recorded yet.
                   </p>
                 ) : (
                   historyLogs.map((log) => (
                     <div
                       key={log.id}
-                      className="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-1 text-xs"
+                      className="border border-slate-200 rounded-2xl p-4 bg-slate-50 space-y-1"
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-2 font-mono">
-                        <span className="font-black text-[#062148]">
-                          {log.actionType} • {log.applicationId}
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[10px] font-mono font-black uppercase px-2.5 py-0.5 rounded-full bg-[#062148] text-white">
+                          {log.actionType}
                         </span>
-                        <span className="text-[11px] text-slate-500">
+                        <span className="text-[10px] font-mono text-slate-500">
                           {formatTimestamp(log.createdAt)}
                         </span>
                       </div>
-                      <p className="text-slate-700 font-medium">
-                        {log.details}
+                      <p className="text-xs font-black text-slate-900">
+                        {log.applicantName} ({log.applicationId})
                       </p>
-                      <p className="text-[11px] font-mono text-slate-500">
-                        Applicant: <strong>{log.applicantName}</strong> • By:{" "}
-                        <strong>{log.performedBy}</strong>
+                      <p className="text-xs text-slate-600">{log.details}</p>
+                      <p className="text-[10px] font-mono text-slate-400">
+                        By: {log.performedBy || "Admin"}
                       </p>
                     </div>
                   ))
