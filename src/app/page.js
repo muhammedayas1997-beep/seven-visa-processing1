@@ -88,7 +88,7 @@ const LEGAL_AND_ABOUT_CONTENT = {
     paragraphs: [
       "We operate a structured international mobility, overseas work placement, First Degree and Master's scholarship guidance, visit visa processing, and flight booking platform built to connect applicants with clear procedures and transparent milestones.",
       "For work visa and job placement applicants, our system uses a clear 25% direct upfront payment, a 100% job placement guarantee, an Offer Letter issued by our company upon hiring, direct connection with the actual hiring company after arrival in the destination country, and safe custody of the applicant's International Passport upon arrival until the remaining 75% balance is paid in full.",
-      "Office Address: 5763 Dundas St W #325, Etobicoke, ON M9B 1B9, Canada • WhatsApp: +1 (236) 705-5958 • Sample Email: info@sevenvisaprocessing.com.",
+      "Office Address: 5763 Dundas St W #325, Etobicoke, ON M9B 1B9, Canada • WhatsApp: +1 (236) 705-5958 •  Email: info@sevenvisaprocessing.com.",
     ],
   },
   terms: {
