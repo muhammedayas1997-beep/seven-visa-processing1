@@ -128,7 +128,9 @@ const NORMAL_UMRAH_PACKAGES = [
     tierName: "Standard",
     badge: "NORMAL • STANDARD",
     title: "Standard Normal Umrah Complete Package",
-    completePriceUsd: 1450,
+    marketPriceUsd: 1450,
+    discountPercent: 0,
+    specialPromoLabel: "",
     defaultWindow: "Normal Umrah Window (Any Month)",
     includes: "Complete Umrah Visa + Return Flight Ticket + Standard Stay",
   },
@@ -138,7 +140,9 @@ const NORMAL_UMRAH_PACKAGES = [
     tierName: "Regular",
     badge: "NORMAL • REGULAR",
     title: "Regular Normal Umrah Complete Package",
-    completePriceUsd: 1750,
+    marketPriceUsd: 1750,
+    discountPercent: 0,
+    specialPromoLabel: "",
     defaultWindow: "Normal Umrah Window (Any Month)",
     includes: "Complete Umrah Visa + Return Flight Ticket + Regular Stay & Transfers",
   },
@@ -148,13 +152,15 @@ const NORMAL_UMRAH_PACKAGES = [
     tierName: "Premium",
     badge: "NORMAL • PREMIUM",
     title: "Premium Normal Umrah Complete Package",
-    completePriceUsd: 2200,
+    marketPriceUsd: 2200,
+    discountPercent: 0,
+    specialPromoLabel: "",
     defaultWindow: "Normal Umrah Window (Any Month)",
     includes: "Complete Umrah Visa + Return Flight Ticket + Premium Stay & VIP Support",
   },
 ];
 
-// Three complete package tiers (Standard, Regular, Premium) for Ramadan Umrah (Flight Ticket Included)
+// Three complete package tiers (Standard, Regular, Premium) for Ramadan Umrah with Special Ramadan Discount (Flight Ticket Included)
 const RAMADAN_UMRAH_PACKAGES = [
   {
     id: "ramadan-standard",
@@ -162,7 +168,9 @@ const RAMADAN_UMRAH_PACKAGES = [
     tierName: "Standard",
     badge: "RAMADAN • STANDARD",
     title: "Standard Ramadan Umrah Complete Package",
-    completePriceUsd: 1850,
+    marketPriceUsd: 2000,
+    discountPercent: 15,
+    specialPromoLabel: "Ramadan Special Discount",
     defaultWindow: "Ramadan Umrah Schedule",
     includes: "Complete Ramadan Visa + Return Flight Ticket + Standard Stay",
   },
@@ -172,7 +180,9 @@ const RAMADAN_UMRAH_PACKAGES = [
     tierName: "Regular",
     badge: "RAMADAN • REGULAR",
     title: "Regular Ramadan Umrah Complete Package",
-    completePriceUsd: 2250,
+    marketPriceUsd: 2500,
+    discountPercent: 18,
+    specialPromoLabel: "Ramadan Special Discount",
     defaultWindow: "Ramadan Umrah Schedule",
     includes: "Complete Ramadan Visa + Return Flight Ticket + Regular Stay & Transfers",
   },
@@ -182,7 +192,9 @@ const RAMADAN_UMRAH_PACKAGES = [
     tierName: "Premium",
     badge: "RAMADAN • PREMIUM",
     title: "Premium Ramadan Umrah Complete Package",
-    completePriceUsd: 2850,
+    marketPriceUsd: 3200,
+    discountPercent: 20,
+    specialPromoLabel: "Ramadan VIP Discount",
     defaultWindow: "Ramadan Umrah Schedule",
     includes: "Complete Ramadan Visa + Return Flight Ticket + Premium Stay & VIP Support",
   },
@@ -192,6 +204,13 @@ const ALL_UMRAH_PACKAGES = [
   ...NORMAL_UMRAH_PACKAGES,
   ...RAMADAN_UMRAH_PACKAGES,
 ];
+
+function getFinalPackagePriceUsd(pkg) {
+  const base = Number(pkg?.marketPriceUsd || 0);
+  const disc = Number(pkg?.discountPercent || 0);
+  if (disc <= 0) return Math.round(base * 100) / 100;
+  return Math.round(base * (1 - disc / 100) * 100) / 100;
+}
 
 function formatUsd(amount) {
   return `$${Number(amount || 0).toLocaleString("en-US", {
@@ -248,6 +267,11 @@ function loadPaystackInlineScript() {
 }
 
 function createReceiptDownloadText(rcp) {
+  const discountLine =
+    Number(rcp.discountPercent || 0) > 0
+      ? `Special Promo  : ${rcp.discountPercent}% OFF (Was ${formatUsd(rcp.marketPriceUsd)} / ${formatNgn(rcp.marketPriceNgn)})`
+      : `Package Rate   : Standard Complete Package Rate`;
+
   return [
     "==========================================================",
     "SEVEN VISA PROCESSING — OFFICIAL COMPLETE UMRAH RECEIPT",
@@ -261,11 +285,12 @@ function createReceiptDownloadText(rcp) {
     "----------------------------------------------------------",
     `Umrah Season   : ${rcp.packageMode}`,
     `Package Tier   : ${rcp.tierName} (${rcp.tierTitle})`,
+    discountLine,
     `Inclusions     : ${rcp.packageIncludes}`,
     `Travel Window  : ${rcp.travelWindow}`,
-    `Complete (USD) : ${formatUsd(rcp.payableAmountUsd)}`,
+    `Final (USD)    : ${formatUsd(rcp.payableAmountUsd)}`,
     `FX Rate Used   : ₦${Number(rcp.usdToNgnRate || DEFAULT_USD_TO_NGN_RATE).toLocaleString("en-NG")} / $1`,
-    `Complete (NGN) : ${formatNgn(rcp.payableAmountNgn)}`,
+    `Final (NGN)    : ${formatNgn(rcp.payableAmountNgn)}`,
     "----------------------------------------------------------",
     `Full Name      : ${rcp.applicant?.fullName || ""}`,
     `Gender         : ${rcp.applicant?.gender || ""}`,
@@ -315,8 +340,11 @@ function UmrahVisaFileDesk() {
   const activeRate =
     Number(usdToNgnRate) > 0 ? Number(usdToNgnRate) : DEFAULT_USD_TO_NGN_RATE;
 
-  const packagePriceUsd = activePkg.completePriceUsd;
+  const marketPriceUsd = activePkg.marketPriceUsd;
+  const marketPriceNgn = convertUsdToNgn(marketPriceUsd, activeRate);
+  const packagePriceUsd = getFinalPackagePriceUsd(activePkg);
   const packagePriceNgn = convertUsdToNgn(packagePriceUsd, activeRate);
+  const hasSpecialDiscount = Number(activePkg.discountPercent || 0) > 0;
 
   const handleSwitchMode = (mode) => {
     setPackageMode(mode);
@@ -388,6 +416,10 @@ function UmrahVisaFileDesk() {
       tierName: activePkg.tierName,
       tierTitle: activePkg.title,
       packageIncludes: activePkg.includes,
+      discountPercent: activePkg.discountPercent || 0,
+      specialPromoLabel: activePkg.specialPromoLabel || "",
+      marketPriceUsd,
+      marketPriceNgn,
       serviceType: `${packageMode} — ${activePkg.tierName} Complete Package (Including Flight Ticket)`,
       currency: "USD",
       payableAmountUsd: packagePriceUsd,
@@ -557,19 +589,18 @@ function UmrahVisaFileDesk() {
     <div className="space-y-6">
       <div className="bg-[#062148] text-white p-5 rounded-2xl border-l-4 border-[#b48629]">
         <div className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
-          NORMAL &amp; RAMADAN UMRAH COMPLETE PACKAGES (FLIGHT TICKET INCLUDED)
+          NORMAL &amp; RAMADAN UMRAH COMPLETE PACKAGES • SPECIAL RAMADAN DISCOUNT • FLIGHT INCLUDED
         </div>
         <h3 className="text-xl font-black mt-1">
           Umrah Complete Packages (Standard, Regular &amp; Premium) • USD → NGN Converter &amp; Receipt Desk
         </h3>
         <p className="text-xs text-slate-300 mt-1">
           Choose <strong>Normal Umrah</strong> or{" "}
-          <strong>Ramadan Umrah</strong>, then pick{" "}
+          <strong>Ramadan Umrah</strong> (with{" "}
+          <strong>15%–20% Special Ramadan Discount</strong>), select{" "}
           <strong>Standard</strong>, <strong>Regular</strong>, or{" "}
-          <strong>Premium</strong>. Each complete package includes{" "}
-          <strong>flight ticket</strong>, shows its price on the form down to
-          the <strong>Submit</strong> button, and requires{" "}
-          <strong>International Passport upload</strong>.
+          <strong>Premium</strong> (all <strong>including flight ticket</strong>),
+          and upload your <strong>International Passport</strong>.
         </p>
       </div>
 
@@ -596,7 +627,7 @@ function UmrahVisaFileDesk() {
                 : "bg-white text-slate-700 border border-slate-300 hover:bg-slate-100"
             }`}
           >
-            Ramadan Umrah 🌙 (Flight Included)
+            Ramadan Umrah 🌙 (Special Discount + Flight)
           </button>
         </div>
 
@@ -633,11 +664,11 @@ function UmrahVisaFileDesk() {
       {/* 3 Complete Package Tiers: Standard, Regular, Premium */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {visiblePackages.map((pkg) => {
-          const convertedNgn = convertUsdToNgn(
-            pkg.completePriceUsd,
-            activeRate
-          );
+          const finalUsd = getFinalPackagePriceUsd(pkg);
+          const finalNgn = convertUsdToNgn(finalUsd, activeRate);
+          const origNgn = convertUsdToNgn(pkg.marketPriceUsd, activeRate);
           const isSelected = pkg.id === activePkg.id;
+          const isDiscounted = Number(pkg.discountPercent || 0) > 0;
 
           return (
             <div
@@ -654,9 +685,15 @@ function UmrahVisaFileDesk() {
                   <span className="text-[10px] font-black uppercase px-2.5 py-1 rounded bg-[#062148] text-white">
                     {pkg.badge}
                   </span>
-                  <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                    + FLIGHT TICKET
-                  </span>
+                  {isDiscounted ? (
+                    <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                      {pkg.discountPercent}% SPECIAL OFF
+                    </span>
+                  ) : (
+                    <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 text-[#062148]">
+                      + FLIGHT TICKET
+                    </span>
+                  )}
                 </div>
                 <div className="font-black text-base text-[#062148] mt-2">
                   {pkg.tierName} Complete Package
@@ -664,15 +701,29 @@ function UmrahVisaFileDesk() {
                 <div className="text-xs text-slate-500 mt-1">
                   {pkg.includes}
                 </div>
+                {isDiscounted && (
+                  <div className="text-[11px] font-bold text-emerald-700 mt-1.5">
+                    🌙 {pkg.specialPromoLabel || "Special Ramadan Discount"}{" "}
+                    ({pkg.discountPercent}% OFF) • Flight Included
+                  </div>
+                )}
               </div>
 
-              <div className="mt-4 pt-3 border-t border-slate-100 flex items-baseline justify-between gap-2">
-                <span className="text-lg font-black text-[#062148]">
-                  {formatUsd(pkg.completePriceUsd)}
-                </span>
-                <span className="text-xs font-extrabold text-emerald-700">
-                  ≈ {formatNgn(convertedNgn)}
-                </span>
+              <div className="mt-4 pt-3 border-t border-slate-100 space-y-1">
+                {isDiscounted && (
+                  <div className="flex items-center justify-between text-[11px] text-slate-400 line-through">
+                    <span>{formatUsd(pkg.marketPriceUsd)}</span>
+                    <span>{formatNgn(origNgn)}</span>
+                  </div>
+                )}
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-lg font-black text-[#062148]">
+                    {formatUsd(finalUsd)}
+                  </span>
+                  <span className="text-xs font-extrabold text-emerald-700">
+                    ≈ {formatNgn(finalNgn)}
+                  </span>
+                </div>
               </div>
             </div>
           );
@@ -698,16 +749,25 @@ function UmrahVisaFileDesk() {
                 {packageMode} • {activePkg.tierName} Complete Package (Flight
                 Included)
               </div>
-              <div className="text-sm font-black text-[#062148] mt-0.5">
-                Complete Package Price: {formatUsd(packagePriceUsd)} (
-                <span className="text-emerald-700">
-                  {formatNgn(packagePriceNgn)}
+              <div className="text-sm font-black text-[#062148] mt-0.5 flex flex-wrap items-center gap-2">
+                {hasSpecialDiscount && (
+                  <span className="text-xs line-through text-slate-400 font-normal">
+                    {formatUsd(marketPriceUsd)} ({formatNgn(marketPriceNgn)})
+                  </span>
+                )}
+                <span>
+                  Complete Price: {formatUsd(packagePriceUsd)} (
+                  <span className="text-emerald-700">
+                    {formatNgn(packagePriceNgn)}
+                  </span>
+                  )
                 </span>
-                )
               </div>
             </div>
-            <div className="text-xs font-bold text-[#062148] bg-amber-100 px-3 py-1 rounded-full">
-              {activePkg.tierName}
+            <div className="text-xs font-bold text-[#062148] bg-emerald-100 text-emerald-900 px-3 py-1 rounded-full">
+              {hasSpecialDiscount
+                ? `${activePkg.discountPercent}% Ramadan Discount`
+                : `${activePkg.tierName} Complete`}
             </div>
           </div>
 
@@ -881,7 +941,11 @@ function UmrahVisaFileDesk() {
           {/* Complete Package Price Shown Above & Inside Submit Button */}
           <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100 bg-amber-50/70 px-4 py-3 rounded-xl">
             <span className="text-xs font-extrabold uppercase text-slate-700">
-              {packageMode} • {activePkg.tierName} (Flight Included):
+              {packageMode} • {activePkg.tierName} (Flight Included
+              {hasSpecialDiscount
+                ? ` • ${activePkg.discountPercent}% Ramadan Discount`
+                : ""}
+              ):
             </span>
             <span className="text-sm font-black text-[#062148]">
               {formatUsd(packagePriceUsd)}{" "}
@@ -933,6 +997,9 @@ function UmrahVisaFileDesk() {
               <span className="text-slate-500 block">Package Tier</span>
               <strong>
                 {savedApp.packageMode} • {savedApp.tierName}
+                {Number(savedApp.discountPercent || 0) > 0
+                  ? ` (${savedApp.discountPercent}% OFF)`
+                  : ""}
               </strong>
             </div>
             <div>
@@ -940,7 +1007,7 @@ function UmrahVisaFileDesk() {
               <strong>{savedApp.passportUpload?.fileName || "Attached"}</strong>
             </div>
             <div>
-              <span className="text-slate-500 block">Complete (USD)</span>
+              <span className="text-slate-500 block">Final (USD)</span>
               <strong className="text-[#062148]">
                 {formatUsd(savedApp.payableAmountUsd)}
               </strong>
@@ -958,7 +1025,11 @@ function UmrahVisaFileDesk() {
               <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 text-xs text-slate-700">
                 <strong>
                   Direct Paystack Payment ({savedApp.packageMode} •{" "}
-                  {savedApp.tierName} — Flight Ticket Included):
+                  {savedApp.tierName} — Flight Ticket Included
+                  {Number(savedApp.discountPercent || 0) > 0
+                    ? ` • ${savedApp.discountPercent}% Special Discount Applied`
+                    : ""}
+                  ):
                 </strong>{" "}
                 <strong>{formatUsd(savedApp.payableAmountUsd)}</strong> (
                 <strong>{formatNgn(savedApp.payableAmountNgn)}</strong> at{" "}
@@ -1044,7 +1115,7 @@ const OVERVIEW_CARDS = [
     badge: "🕋 UMRAH VISA FILE",
     title: "UMRAH VISA APPLICATION",
     summary:
-      "Normal & Ramadan Umrah complete packages (Standard, Regular & Premium including flight ticket), International Passport upload, and instant receipt.",
+      "Normal & Ramadan Umrah complete packages (Standard, Regular & Premium including flight ticket), special Ramadan discount, International Passport upload, and instant receipt.",
     ctaLabel: "OPEN UMRAH FILE →",
     targetTab: "umrah-visa",
     theme: {
@@ -1064,7 +1135,7 @@ const OVERVIEW_CARDS = [
       {
         heading: "1. Normal & Ramadan Complete Packages (Flight Included)",
         points: [
-          "Both Normal Umrah and Ramadan Umrah offer three complete tiers: Standard, Regular, and Premium — each inclusive of flight ticket.",
+          "Both Normal Umrah and Ramadan Umrah offer three complete tiers: Standard, Regular, and Premium — each inclusive of flight ticket, with a special discount on Ramadan tiers.",
           "Applicants must upload a clear copy of their valid International Passport and provide accurate travel details.",
         ],
       },
@@ -2298,10 +2369,10 @@ export default function Home() {
             </div>
             <p className="text-sm text-slate-700 leading-relaxed">
               We support Umrah complete packages (Normal &amp; Ramadan in
-              Standard, Regular &amp; Premium including flight ticket),
-              overseas work visa placement, First Degree and Master&apos;s
-              scholarship guidance, visit visas, flight bookings, and
-              balance/additional payments.
+              Standard, Regular &amp; Premium including flight ticket, with
+              special Ramadan discount), overseas work visa placement, First
+              Degree and Master&apos;s scholarship guidance, visit visas, flight
+              bookings, and balance/additional payments.
             </p>
             <button
               type="button"
