@@ -302,7 +302,7 @@ export default function UnifiedLoginPage() {
             <div>
               <label className="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1.5">
                 {role === "admin"
-                  ? "Firebase Admin Email *"
+                  ? "Admin Email *"
                   : "Login User (Your Registered Email) *"}
               </label>
               <input
@@ -312,7 +312,7 @@ export default function UnifiedLoginPage() {
                 onChange={(e) => setLoginUser(e.target.value)}
                 placeholder={
                   role === "admin"
-                    ? "ayas@sevenvisaprocessing.com"
+                    ? "user@domain.com"
                     : "your-email@example.com"
                 }
                 className="w-full border-b-2 border-slate-200 focus:border-[#062148] py-2.5 outline-none font-bold text-sm text-slate-900"
@@ -322,7 +322,7 @@ export default function UnifiedLoginPage() {
             <div>
               <label className="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1.5">
                 {role === "admin"
-                  ? "Firebase Admin Password *"
+                  ? "Admin Password *"
                   : "Password (Sent To Your Email) *"}
               </label>
               <div className="relative flex items-center">
@@ -333,7 +333,7 @@ export default function UnifiedLoginPage() {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={
                     role === "admin"
-                      ? "Enter Firebase admin password"
+                      ? "Enter admin password"
                       : "Enter password sent to your email"
                   }
                   className="w-full border-b-2 border-slate-200 focus:border-[#062148] py-2.5 pr-16 outline-none font-bold text-sm text-slate-900"
