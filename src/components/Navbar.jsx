@@ -1,14 +1,16 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-
-const ADMIN_PASSCODE =
-  process.env.NEXT_PUBLIC_ADMIN_ACCESS_CODE || "SEVENVISA-ADMIN-2026";
+import { db } from "../lib/firebase";
+import { getAuth, signInWithEmailAndPassword, signOut } from "firebase/auth";
+import { doc, getDoc } from "firebase/firestore";
 
 export default function Navbar({ onOpenPortal }) {
   const router = useRouter();
+  const auth = useMemo(() => getAuth(), []);
+
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
 
@@ -17,6 +19,7 @@ export default function Navbar({ onOpenPortal }) {
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState("");
+  const [submittingLogin, setSubmittingLogin] = useState(false);
 
   const toggleMenu = () => {
     setIsMenuOpen((prev) => !prev);
@@ -41,7 +44,7 @@ export default function Navbar({ onOpenPortal }) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  const handleUnifiedLoginSubmit = (e) => {
+  const handleUnifiedLoginSubmit = async (e) => {
     e.preventDefault();
     setLoginError("");
 
@@ -53,30 +56,52 @@ export default function Navbar({ onOpenPortal }) {
       return;
     }
 
-    if (loginRole === "admin") {
-      if (cleanPass !== ADMIN_PASSCODE) {
-        setLoginError("Invalid admin security passcode.");
+    setSubmittingLogin(true);
+
+    try {
+      if (loginRole === "admin") {
+        const cleanEmail = cleanId.toLowerCase();
+        const cred = await signInWithEmailAndPassword(auth, cleanEmail, cleanPass);
+        const userSnap = await getDoc(doc(db, "users", cred.user.uid));
+
+        if (!userSnap.exists() || userSnap.data()?.role !== "admin") {
+          await signOut(auth);
+          setLoginError(
+            "Wannan asusun ba shi da izinin Admin (role: admin) a Firestore users collection."
+          );
+          setSubmittingLogin(false);
+          return;
+        }
+
+        if (typeof window !== "undefined") {
+          sessionStorage.setItem("sevenvisa_admin_session", "authenticated");
+          sessionStorage.setItem("sevenvisa_admin_email", cleanEmail);
+          sessionStorage.setItem("sevenvisa_admin_uid", cred.user.uid);
+        }
+
+        setIsLoginModalOpen(false);
+        router.push("/admin/portal");
         return;
       }
 
+      // Standard Applicant / User Portal Login
       if (typeof window !== "undefined") {
-        sessionStorage.setItem("sevenvisa_admin_session", "authenticated");
-        sessionStorage.setItem("sevenvisa_admin_email", cleanId);
+        sessionStorage.setItem("sevenvisa_portal_user_id", cleanId.toLowerCase());
+        sessionStorage.setItem("sevenvisa_portal_user_pass", cleanPass);
       }
 
       setIsLoginModalOpen(false);
-      router.push("/admin/portal");
-      return;
+      router.push("/dashboard");
+    } catch (err) {
+      console.error("Login error:", err);
+      setLoginError(
+        loginRole === "admin"
+          ? "Firebase Admin sign-in failed. Check your admin email and password."
+          : "Unable to sign in right now. Please try again."
+      );
+    } finally {
+      setSubmittingLogin(false);
     }
-
-    // Standard Applicant / User Portal Login
-    if (typeof window !== "undefined") {
-      sessionStorage.setItem("sevenvisa_portal_user_id", cleanId);
-      sessionStorage.setItem("sevenvisa_portal_user_pass", cleanPass);
-    }
-
-    setIsLoginModalOpen(false);
-    router.push("/dashboard");
   };
 
   const handleApplicationsClick = (e) => {
@@ -334,7 +359,7 @@ export default function Navbar({ onOpenPortal }) {
               <div>
                 <label className="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">
                   {loginRole === "admin"
-                    ? "Admin Email *"
+                    ? "Firebase Admin Email *"
                     : "Application ID or Email *"}
                 </label>
                 <input
@@ -344,7 +369,7 @@ export default function Navbar({ onOpenPortal }) {
                   onChange={(e) => setIdentifier(e.target.value)}
                   placeholder={
                     loginRole === "admin"
-                      ? "admin@sevenvisaprocessing.com"
+                      ? "ayas@sevenvisaprocessing.com"
                       : "e.g. APP-2026-001 or user@email.com"
                   }
                   className="w-full border-b-2 border-slate-200 focus:border-[#062148] py-2.5 outline-none font-bold text-sm text-slate-900"
@@ -354,7 +379,7 @@ export default function Navbar({ onOpenPortal }) {
               <div>
                 <label className="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">
                   {loginRole === "admin"
-                    ? "Admin Security Passcode *"
+                    ? "Firebase Admin Password *"
                     : "Portal Password *"}
                 </label>
                 <input
@@ -364,7 +389,7 @@ export default function Navbar({ onOpenPortal }) {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={
                     loginRole === "admin"
-                      ? "Enter admin passcode"
+                      ? "Enter Firebase password"
                       : "Enter your password"
                   }
                   className="w-full border-b-2 border-slate-200 focus:border-[#062148] py-2.5 outline-none font-bold text-sm text-slate-900"
@@ -373,9 +398,12 @@ export default function Navbar({ onOpenPortal }) {
 
               <button
                 type="submit"
-                className="w-full py-4 rounded-2xl font-black text-xs sm:text-sm uppercase tracking-wider bg-[#062148] hover:bg-[#b48629] hover:text-[#062148] text-white transition shadow-xl cursor-pointer"
+                disabled={submittingLogin}
+                className="w-full py-4 rounded-2xl font-black text-xs sm:text-sm uppercase tracking-wider bg-[#062148] hover:bg-[#b48629] hover:text-[#062148] disabled:bg-slate-400 text-white transition shadow-xl cursor-pointer"
               >
-                {loginRole === "admin"
+                {submittingLogin
+                  ? "VERIFYING ADMIN..."
+                  : loginRole === "admin"
                   ? "SIGN IN TO ADMIN DASHBOARD →"
                   : "SIGN IN TO APPLICANT PORTAL →"}
               </button>
