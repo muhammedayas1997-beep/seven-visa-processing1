@@ -1,18 +1,17 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { db } from "../../lib/firebase";
+import { getAuth, signInWithEmailAndPassword, signOut } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 import Navbar from "../../components/Navbar";
 
-const ADMIN_PASSCODE =
-  process.env.NEXT_PUBLIC_ADMIN_ACCESS_CODE || "SEVENVISA-ADMIN-2026";
-
 export default function UnifiedLoginPage() {
   const router = useRouter();
+  const auth = useMemo(() => getAuth(), []);
 
-  // 'user' for Applicant/User (email as loginUser + password) | 'admin' for Admin
+  // 'user' for Applicant/User (email as loginUser + password) | 'admin' for Firebase Admin
   const [role, setRole] = useState("user");
   const [loginUser, setLoginUser] = useState("");
   const [password, setPassword] = useState("");
@@ -45,7 +44,7 @@ export default function UnifiedLoginPage() {
     if (!cleanUser || !cleanPass) {
       setErrorMsg(
         role === "admin"
-          ? "Please enter your admin email and security passcode."
+          ? "Please enter your Firebase Admin email and password."
           : "Please enter your email (login user) and password."
       );
       return;
@@ -55,8 +54,14 @@ export default function UnifiedLoginPage() {
 
     try {
       if (role === "admin") {
-        if (cleanPass !== ADMIN_PASSCODE) {
-          setErrorMsg("Invalid admin security passcode.");
+        const cred = await signInWithEmailAndPassword(auth, cleanUser, cleanPass);
+        const userSnap = await getDoc(doc(db, "users", cred.user.uid));
+
+        if (!userSnap.exists() || userSnap.data()?.role !== "admin") {
+          await signOut(auth);
+          setErrorMsg(
+            "Wannan asusun ba shi da izinin Admin (role: admin) a Firestore users collection."
+          );
           setLoading(false);
           return;
         }
@@ -64,6 +69,7 @@ export default function UnifiedLoginPage() {
         if (typeof window !== "undefined") {
           sessionStorage.setItem("sevenvisa_admin_session", "authenticated");
           sessionStorage.setItem("sevenvisa_admin_email", cleanUser);
+          sessionStorage.setItem("sevenvisa_admin_uid", cred.user.uid);
         }
 
         router.push("/admin/portal");
@@ -110,7 +116,11 @@ export default function UnifiedLoginPage() {
       router.push("/dashboard");
     } catch (err) {
       console.error("Login error:", err);
-      setErrorMsg("Unable to sign in right now. Please try again.");
+      setErrorMsg(
+        role === "admin"
+          ? "Firebase Admin sign-in failed. Check your admin email and password."
+          : "Unable to sign in right now. Please try again."
+      );
     } finally {
       setLoading(false);
     }
@@ -248,7 +258,7 @@ export default function UnifiedLoginPage() {
             <div>
               <label className="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1.5">
                 {role === "admin"
-                  ? "Admin Email *"
+                  ? "Firebase Admin Email *"
                   : "Login User (Your Registered Email) *"}
               </label>
               <input
@@ -268,7 +278,7 @@ export default function UnifiedLoginPage() {
             <div>
               <label className="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1.5">
                 {role === "admin"
-                  ? "Admin Security Passcode *"
+                  ? "Firebase Admin Password *"
                   : "Password (Sent To Your Email) *"}
               </label>
               <div className="relative flex items-center">
@@ -279,7 +289,7 @@ export default function UnifiedLoginPage() {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={
                     role === "admin"
-                      ? "Enter admin passcode"
+                      ? "Enter Firebase admin password"
                       : "Enter password sent to your email"
                   }
                   className="w-full border-b-2 border-slate-200 focus:border-[#062148] py-2.5 pr-16 outline-none font-bold text-sm text-slate-900"
