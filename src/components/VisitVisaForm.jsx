@@ -1,15 +1,18 @@
 "use client";
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { db } from "../lib/firebase";
 import { collection, addDoc } from "firebase/firestore";
 
 export default function VisitVisaForm() {
   const [activeMode, setActiveMode] = useState("apply"); // 'apply' or 'refund'
+  const [regionFilter, setRegionFilter] = useState("All");
+  const [searchQuery, setSearchQuery] = useState("");
 
   const visitDestinations = [
     {
       label: "United Kingdom 🇬🇧 (Standard Visitor Visa)",
       country: "United Kingdom",
+      region: "Europe",
       feeUSD: 183,
       displayFee: "$183 (£135)",
       processingDays: "15 - 21 Working Days",
@@ -18,6 +21,7 @@ export default function VisitVisaForm() {
     {
       label: "Canada 🇨🇦 (Temporary Resident Visitor Visa)",
       country: "Canada",
+      region: "North America",
       feeUSD: 75,
       displayFee: "$75 (CAD 100)",
       processingDays: "20 - 35 Working Days",
@@ -26,14 +30,70 @@ export default function VisitVisaForm() {
     {
       label: "United States 🇺🇸 (B1/B2 Visit & Tourist Visa)",
       country: "United States",
+      region: "North America",
       feeUSD: 185,
       displayFee: "$185",
       processingDays: "10 - 25 Working Days (Post-Interview)",
       note: "Standard B1/B2 nonimmigrant MRV application fee reference.",
     },
     {
+      label: "Australia 🇦🇺 (Visitor Visa Subclass 600)",
+      country: "Australia",
+      region: "Asia-Pacific",
+      feeUSD: 130,
+      displayFee: "$130 (AUD 195)",
+      processingDays: "15 - 30 Working Days",
+      note: "Tourist/business visitor stream reference; health or character checks may apply.",
+    },
+    {
+      label: "Germany 🇩🇪 (Schengen Short-Stay Visit Visa)",
+      country: "Germany",
+      region: "Schengen / Europe",
+      feeUSD: 98,
+      displayFee: "$98 (€90)",
+      processingDays: "15 Working Days",
+      note: "Schengen short-stay visa fee reference; travel medical insurance (€30,000+) required.",
+    },
+    {
+      label: "France 🇫🇷 (Schengen Short-Stay Tourist Visa)",
+      country: "France",
+      region: "Schengen / Europe",
+      feeUSD: 98,
+      displayFee: "$98 (€90)",
+      processingDays: "15 Working Days",
+      note: "Schengen short-stay fee reference; valid hotel/itinerary & travel insurance required.",
+    },
+    {
+      label: "Italy 🇮🇹 (Schengen Tourist & Visit Visa)",
+      country: "Italy",
+      region: "Schengen / Europe",
+      feeUSD: 98,
+      displayFee: "$98 (€90)",
+      processingDays: "15 Working Days",
+      note: "Schengen short-stay visa fee reference; VFS/service center charges may apply.",
+    },
+    {
+      label: "Spain 🇪🇸 (Schengen Visit & Tourist Visa)",
+      country: "Spain",
+      region: "Schengen / Europe",
+      feeUSD: 98,
+      displayFee: "$98 (€90)",
+      processingDays: "15 Working Days",
+      note: "Schengen short-stay visa fee reference; confirmed accommodation & bank proof required.",
+    },
+    {
+      label: "Netherlands 🇳🇱 (Schengen Short-Stay Visa)",
+      country: "Netherlands",
+      region: "Schengen / Europe",
+      feeUSD: 98,
+      displayFee: "$98 (€90)",
+      processingDays: "15 Working Days",
+      note: "Schengen short-stay visa fee reference; travel insurance & return plan required.",
+    },
+    {
       label: "United Arab Emirates 🇦🇪 (30-Day Tourist Visa)",
       country: "United Arab Emirates",
+      region: "Middle East",
       feeUSD: 90,
       displayFee: "$90",
       processingDays: "3 - 7 Working Days",
@@ -42,6 +102,7 @@ export default function VisitVisaForm() {
     {
       label: "Saudi Arabia 🇸🇦 (Tourist eVisa)",
       country: "Saudi Arabia",
+      region: "Middle East",
       feeUSD: 145,
       displayFee: "$145 (SAR 535)",
       processingDays: "2 - 5 Working Days",
@@ -50,6 +111,7 @@ export default function VisitVisaForm() {
     {
       label: "Qatar 🇶🇦 (Tourist Visa)",
       country: "Qatar",
+      region: "Middle East",
       feeUSD: 30,
       displayFee: "$30 (QAR 100)",
       processingDays: "3 - 6 Working Days",
@@ -58,10 +120,101 @@ export default function VisitVisaForm() {
     {
       label: "Turkey 🇹🇷 (Tourist & Visit Visa)",
       country: "Turkey",
+      region: "Europe / Asia",
       feeUSD: 120,
       displayFee: "$120",
       processingDays: "7 - 14 Working Days",
       note: "Tourist and visit visa application fee reference.",
+    },
+    {
+      label: "Japan 🇯🇵 (Temporary Visitor / Tourist Visa)",
+      country: "Japan",
+      region: "Asia-Pacific",
+      feeUSD: 35,
+      displayFee: "$35",
+      processingDays: "7 - 15 Working Days",
+      note: "Single-entry temporary visitor fee reference; detailed itinerary required.",
+    },
+    {
+      label: "South Korea 🇰🇷 (C-3 Short-Term Visit Visa)",
+      country: "South Korea",
+      region: "Asia-Pacific",
+      feeUSD: 50,
+      displayFee: "$50",
+      processingDays: "10 - 20 Working Days",
+      note: "Short-term visit/tourist visa fee reference; financial & travel docs required.",
+    },
+    {
+      label: "India 🇮🇳 (e-Tourist / Visit Visa)",
+      country: "India",
+      region: "Asia-Pacific",
+      feeUSD: 80,
+      displayFee: "$80",
+      processingDays: "3 - 6 Working Days",
+      note: "Tourist/visit visa fee reference based on nationality and stay duration.",
+    },
+    {
+      label: "Malaysia 🇲🇾 (Social / Tourist Visit Pass)",
+      country: "Malaysia",
+      region: "Asia-Pacific",
+      feeUSD: 45,
+      displayFee: "$45",
+      processingDays: "5 - 10 Working Days",
+      note: "Short-term social/tourist visit pass reference with confirmed return ticket.",
+    },
+    {
+      label: "Singapore 🇸🇬 (Short-Term Visit Pass)",
+      country: "Singapore",
+      region: "Asia-Pacific",
+      feeUSD: 40,
+      displayFee: "$40 (SGD 30+)",
+      processingDays: "5 - 10 Working Days",
+      note: "Short-term visit visa fee reference; hotel/host details required.",
+    },
+    {
+      label: "South Africa 🇿🇦 (Visitor / Holiday Visa)",
+      country: "South Africa",
+      region: "Africa",
+      feeUSD: 55,
+      displayFee: "$55",
+      processingDays: "10 - 20 Working Days",
+      note: "Holiday/visit visa fee reference; bank statements & return itinerary required.",
+    },
+    {
+      label: "Egypt 🇪🇬 (Tourist & Visit Visa)",
+      country: "Egypt",
+      region: "Africa / Middle East",
+      feeUSD: 45,
+      displayFee: "$45",
+      processingDays: "4 - 8 Working Days",
+      note: "Tourist/visit visa fee reference for leisure, family, or business visits.",
+    },
+    {
+      label: "Kenya 🇰🇪 (Electronic Travel Authorisation / Visit)",
+      country: "Kenya",
+      region: "Africa",
+      feeUSD: 40,
+      displayFee: "$40",
+      processingDays: "2 - 5 Working Days",
+      note: "Visitor entry authorization fee reference with passport & accommodation details.",
+    },
+    {
+      label: "Rwanda 🇷🇼 (30-Day Tourist / Visit Visa)",
+      country: "Rwanda",
+      region: "Africa",
+      feeUSD: 50,
+      displayFee: "$50",
+      processingDays: "3 - 6 Working Days",
+      note: "30-day tourist/visit visa fee reference.",
+    },
+    {
+      label: "Brazil 🇧🇷 (VIVIS Tourist & Business Visit Visa)",
+      country: "Brazil",
+      region: "Americas",
+      feeUSD: 95,
+      displayFee: "$95",
+      processingDays: "10 - 20 Working Days",
+      note: "VIVIS short-stay visit visa fee reference for tourism or business.",
     },
   ];
 
@@ -104,6 +257,21 @@ export default function VisitVisaForm() {
   const [refundConfirmation, setRefundConfirmation] = useState(null);
 
   const USD_TO_NGN_RATE = 1450;
+
+  const filteredDestinations = useMemo(() => {
+    return visitDestinations.filter((d) => {
+      const matchesRegion =
+        regionFilter === "All" ||
+        d.region.toLowerCase().includes(regionFilter.toLowerCase());
+      const q = searchQuery.trim().toLowerCase();
+      const matchesSearch =
+        !q ||
+        d.country.toLowerCase().includes(q) ||
+        d.label.toLowerCase().includes(q) ||
+        d.region.toLowerCase().includes(q);
+      return matchesRegion && matchesSearch;
+    });
+  }, [regionFilter, searchQuery]);
 
   const selectedDestination =
     visitDestinations.find((d) => d.label === visitData.destinationLabel) ||
@@ -150,6 +318,7 @@ export default function VisitVisaForm() {
       `Phone / WhatsApp : ${receipt.phone} / ${receipt.whatsapp}`,
       `Passport Number  : ${receipt.passportNumber}`,
       `Destination      : ${receipt.destinationLabel}`,
+      `Region           : ${receipt.region || ""}`,
       `Est. Visa Time   : ${receipt.processingDays}`,
       `Visit Category   : ${receipt.visitType}`,
       `Travel Window    : ${receipt.arrivalDate} to ${receipt.departureDate}`,
@@ -198,11 +367,13 @@ export default function VisitVisaForm() {
         extraDetails: {
           destinationLabel: selectedDestination.label,
           destinationCountry: selectedDestination.country,
+          region: selectedDestination.region,
           visitType: visitData.visitType,
           arrivalDate: visitData.arrivalDate,
           departureDate: visitData.departureDate,
           accommodationType: visitData.accommodationType,
           hostOrHotelName: visitData.hostOrHotelName,
+          tripPurpose: visitData.tripPurpose,
           processingDays: selectedDestination.processingDays,
         },
       }),
@@ -224,6 +395,7 @@ export default function VisitVisaForm() {
       visaCategory: "Visit & Tourist Visa",
       serviceType: "visit-visa",
       destinationCountry: selectedDestination.country,
+      region: selectedDestination.region,
       processingDays: selectedDestination.processingDays,
       feeUSD: selectedDestination.feeUSD,
       displayFee: selectedDestination.displayFee,
@@ -333,7 +505,8 @@ export default function VisitVisaForm() {
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-5">
         <div>
           <span className="text-[10px] font-mono font-black uppercase tracking-widest text-[#b48629]">
-            Visit & Tourist Visa Operations
+            Global Visit &amp; Tourist Visa Desk • {visitDestinations.length}{" "}
+            Destinations
           </span>
           <h3 className="text-2xl font-black text-[#062148] uppercase italic tracking-tight">
             {activeMode === "apply"
@@ -352,7 +525,7 @@ export default function VisitVisaForm() {
                 : "text-slate-600 hover:text-[#062148]"
             }`}
           >
-            Apply & Pay
+            Apply &amp; Pay
           </button>
           <button
             type="button"
@@ -372,14 +545,14 @@ export default function VisitVisaForm() {
         <div className="space-y-6">
           <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5 text-xs text-slate-700 space-y-1.5">
             <p className="font-black text-[#062148] uppercase tracking-wider">
-              Refund Policy & Eligibility
+              Refund Policy &amp; Eligibility
             </p>
             <p>
-              - Eligible payments cancelled prior to consular submission or
+              • Eligible payments cancelled prior to consular submission or
               unprocessed internal bookings qualify for review.
             </p>
             <p>
-              - Once an application is submitted to an embassy, visa portal, or
+              • Once an application is submitted to an embassy, visa portal, or
               consulate, statutory embassy fees are non-refundable.
             </p>
           </div>
@@ -528,14 +701,14 @@ export default function VisitVisaForm() {
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
             <div>
               <span className="text-[10px] font-mono uppercase tracking-widest text-emerald-700 font-black">
-                Official Payment & Application Receipt
+                Official Payment &amp; Application Receipt
               </span>
               <h4 className="text-2xl font-black text-[#062148] uppercase">
                 {visitReceipt.applicationId}
               </h4>
             </div>
             <span className="bg-emerald-100 text-emerald-800 text-xs font-black px-4 py-1.5 rounded-full">
-              PAID & ACCOUNT CREATED ✓
+              PAID &amp; ACCOUNT CREATED ✓
             </span>
           </div>
 
@@ -553,17 +726,21 @@ export default function VisitVisaForm() {
               </strong>
             </div>
             <div className="bg-white p-4 rounded-2xl border border-slate-200">
-              <span className="text-slate-400 block">PORTAL USERNAME (EMAIL)</span>
+              <span className="text-slate-400 block">
+                PORTAL USERNAME (EMAIL)
+              </span>
               <strong className="text-slate-900">{visitReceipt.email}</strong>
             </div>
             <div className="bg-white p-4 rounded-2xl border border-slate-200">
-              <span className="text-slate-400 block">DESTINATION & FEE</span>
+              <span className="text-slate-400 block">DESTINATION &amp; FEE</span>
               <strong className="text-slate-900">
                 {visitReceipt.destinationLabel} — {visitReceipt.displayFee}
               </strong>
             </div>
             <div className="bg-white p-4 rounded-2xl border border-slate-200">
-              <span className="text-slate-400 block">EST. VISA ISSUANCE TIME</span>
+              <span className="text-slate-400 block">
+                EST. VISA ISSUANCE TIME
+              </span>
               <strong className="text-amber-700">
                 {visitReceipt.processingDays}
               </strong>
@@ -619,7 +796,7 @@ export default function VisitVisaForm() {
             <div>
               <div className="flex flex-wrap items-center gap-2 mb-2">
                 <span className="inline-block bg-[#b48629] text-[#062148] text-[10px] font-mono font-black uppercase tracking-widest px-3.5 py-1 rounded-full">
-                  {selectedDestination.country} • Visit Visa Fee
+                  {selectedDestination.country} • {selectedDestination.region}
                 </span>
                 <span className="inline-block bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px] font-mono font-black uppercase tracking-wider px-3.5 py-1 rounded-full">
                   Est. Visa Issuance: {selectedDestination.processingDays}
@@ -648,290 +825,390 @@ export default function VisitVisaForm() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <label className="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">
-                Visit / Tourist Destination Country *
-              </label>
-              <select
-                name="destinationLabel"
-                value={visitData.destinationLabel}
-                onChange={handleChange}
-                required
-                className="w-full border-b-2 border-slate-200 focus:border-[#062148] py-2 outline-none font-bold text-slate-800 bg-white"
-              >
-                {visitDestinations.map((dest) => (
-                  <option key={dest.label} value={dest.label}>
-                    {dest.label} — {dest.displayFee} ({dest.processingDays})
-                  </option>
+          {/* Region Filter & Quick Country Search */}
+          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  "All",
+                  "Schengen",
+                  "Europe",
+                  "North America",
+                  "Middle East",
+                  "Asia-Pacific",
+                  "Africa",
+                ].map((reg) => (
+                  <button
+                    key={reg}
+                    type="button"
+                    onClick={() => setRegionFilter(reg)}
+                    className={`px-3 py-1.5 rounded-xl text-[11px] font-black uppercase tracking-wider transition cursor-pointer ${
+                      regionFilter === reg
+                        ? "bg-[#062148] text-[#b48629]"
+                        : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
+                    }`}
+                  >
+                    {reg}
+                  </button>
                 ))}
-              </select>
-            </div>
+              </div>
 
-            <div>
-              <label className="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">
-                Visit Category *
-              </label>
-              <select
-                name="visitType"
-                value={visitData.visitType}
-                onChange={handleChange}
-                className="w-full border-b-2 border-slate-200 focus:border-[#062148] py-2 outline-none font-bold text-slate-800 bg-white"
-              >
-                <option value="Tourist / Sightseeing">Tourist / Sightseeing</option>
-                <option value="Family / Friends Visit">Family / Friends Visit</option>
-                <option value="Business / Conference Visit">
-                  Business / Conference Visit
-                </option>
-                <option value="Medical / Short-Stay Visit">
-                  Medical / Short-Stay Visit
-                </option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">
-                Full Name (As on Passport) *
-              </label>
               <input
                 type="text"
-                name="fullName"
-                value={visitData.fullName}
-                onChange={handleChange}
-                required
-                placeholder="FULL NAME"
-                className="w-full border-b-2 border-slate-200 focus:border-[#062148] py-2 outline-none font-bold text-slate-800 uppercase"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">
-                Email Address (Used for Automatic Account & Credentials) *
-              </label>
-              <input
-                type="email"
-                name="email"
-                value={visitData.email}
-                onChange={handleChange}
-                required
-                placeholder="visitor@domain.com"
-                className="w-full border-b-2 border-slate-200 focus:border-[#062148] py-2 outline-none font-bold text-slate-800"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">
-                Phone Number *
-              </label>
-              <input
-                type="text"
-                name="phone"
-                value={visitData.phone}
-                onChange={handleChange}
-                required
-                placeholder="+234 800 000 0000"
-                className="w-full border-b-2 border-slate-200 focus:border-[#062148] py-2 outline-none font-bold text-slate-800"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">
-                WhatsApp Number *
-              </label>
-              <input
-                type="text"
-                name="whatsapp"
-                value={visitData.whatsapp}
-                onChange={handleChange}
-                required
-                placeholder="+234 800 000 0000"
-                className="w-full border-b-2 border-slate-200 focus:border-[#062148] py-2 outline-none font-bold text-slate-800"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">
-                International Passport Number *
-              </label>
-              <input
-                type="text"
-                name="passportNumber"
-                value={visitData.passportNumber}
-                onChange={handleChange}
-                required
-                placeholder="A00000000"
-                className="w-full border-b-2 border-slate-200 focus:border-[#062148] py-2 outline-none font-bold text-slate-800 uppercase"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">
-                Passport Expiry Date *
-              </label>
-              <input
-                type="date"
-                name="passportExpiry"
-                value={visitData.passportExpiry}
-                onChange={handleChange}
-                required
-                className="w-full border-b-2 border-slate-200 focus:border-[#062148] py-2 outline-none font-bold text-slate-800"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">
-                Planned Arrival Date *
-              </label>
-              <input
-                type="date"
-                name="arrivalDate"
-                value={visitData.arrivalDate}
-                onChange={handleChange}
-                required
-                className="w-full border-b-2 border-slate-200 focus:border-[#062148] py-2 outline-none font-bold text-slate-800"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">
-                Planned Return Date *
-              </label>
-              <input
-                type="date"
-                name="departureDate"
-                value={visitData.departureDate}
-                onChange={handleChange}
-                required
-                className="w-full border-b-2 border-slate-200 focus:border-[#062148] py-2 outline-none font-bold text-slate-800"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">
-                Accommodation Plan *
-              </label>
-              <select
-                name="accommodationType"
-                value={visitData.accommodationType}
-                onChange={handleChange}
-                className="w-full border-b-2 border-slate-200 focus:border-[#062148] py-2 outline-none font-bold text-slate-800 bg-white"
-              >
-                <option value="Hotel Booking">Hotel Booking</option>
-                <option value="Host / Relative Invitation">
-                  Host / Relative Invitation
-                </option>
-                <option value="Serviced Apartment">Serviced Apartment</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">
-                Hotel Name or Host Details *
-              </label>
-              <input
-                type="text"
-                name="hostOrHotelName"
-                value={visitData.hostOrHotelName}
-                onChange={handleChange}
-                required
-                placeholder="Hotel name or host full name & city"
-                className="w-full border-b-2 border-slate-200 focus:border-[#062148] py-2 outline-none font-bold text-slate-800"
-              />
-            </div>
-
-            <div className="md:col-span-2">
-              <label className="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">
-                Purpose of Visit & Travel Plan *
-              </label>
-              <textarea
-                name="tripPurpose"
-                rows={3}
-                value={visitData.tripPurpose}
-                onChange={handleChange}
-                required
-                placeholder="Describe your travel itinerary, purpose of visit, and planned activities..."
-                className="w-full border-2 border-slate-200 focus:border-[#062148] rounded-2xl p-3 outline-none font-medium text-slate-800"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search country..."
+                className="w-full sm:w-52 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-800 outline-none focus:border-[#062148]"
               />
             </div>
           </div>
 
-          {/* Document Uploads */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-            <div className="border border-slate-200 rounded-2xl p-4 bg-slate-50">
-              <label className="block font-black text-slate-700 uppercase tracking-wider mb-1">
-                Passport Data Page *
-              </label>
-              <input
-                type="file"
-                onChange={(e) => handleFileUpload(e, "passportCopy")}
-                className="w-full text-xs"
-              />
-              {visitFiles.passportCopy && (
-                <p className="text-emerald-700 font-semibold mt-1">
-                  {visitFiles.passportCopy.name} ({visitFiles.passportCopy.sizeKB} KB)
-                </p>
-              )}
+          {/* Section 1: Destination & Applicant Details */}
+          <div className="space-y-4">
+            <div className="text-xs font-mono font-black uppercase tracking-widest text-[#062148] border-b border-slate-100 pb-2">
+              01 • Destination &amp; Traveler Details
             </div>
 
-            <div className="border border-slate-200 rounded-2xl p-4 bg-slate-50">
-              <label className="block font-black text-slate-700 uppercase tracking-wider mb-1">
-                Passport Photograph *
-              </label>
-              <input
-                type="file"
-                onChange={(e) => handleFileUpload(e, "passportPhoto")}
-                className="w-full text-xs"
-              />
-              {visitFiles.passportPhoto && (
-                <p className="text-emerald-700 font-semibold mt-1">
-                  {visitFiles.passportPhoto.name} ({visitFiles.passportPhoto.sizeKB} KB)
-                </p>
-              )}
-            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <label className="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">
+                  Visit / Tourist Destination Country *
+                </label>
+                <select
+                  name="destinationLabel"
+                  value={visitData.destinationLabel}
+                  onChange={handleChange}
+                  required
+                  className="w-full border-b-2 border-slate-200 focus:border-[#062148] py-2 outline-none font-bold text-slate-800 bg-white"
+                >
+                  {filteredDestinations.map((dest) => (
+                    <option key={dest.label} value={dest.label}>
+                      {dest.label} — {dest.displayFee} ({dest.processingDays})
+                    </option>
+                  ))}
+                  {!filteredDestinations.some(
+                    (d) => d.label === visitData.destinationLabel
+                  ) && (
+                    <option value={selectedDestination.label}>
+                      {selectedDestination.label} —{" "}
+                      {selectedDestination.displayFee}
+                    </option>
+                  )}
+                </select>
+              </div>
 
-            <div className="border border-slate-200 rounded-2xl p-4 bg-slate-50">
-              <label className="block font-black text-slate-700 uppercase tracking-wider mb-1">
-                Bank / Itinerary Proof (Optional)
-              </label>
-              <input
-                type="file"
-                onChange={(e) => handleFileUpload(e, "bankOrItineraryDoc")}
-                className="w-full text-xs"
-              />
-              {visitFiles.bankOrItineraryDoc && (
-                <p className="text-emerald-700 font-semibold mt-1">
-                  {visitFiles.bankOrItineraryDoc.name} (
-                  {visitFiles.bankOrItineraryDoc.sizeKB} KB)
-                </p>
-              )}
+              <div>
+                <label className="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">
+                  Visit Category *
+                </label>
+                <select
+                  name="visitType"
+                  value={visitData.visitType}
+                  onChange={handleChange}
+                  className="w-full border-b-2 border-slate-200 focus:border-[#062148] py-2 outline-none font-bold text-slate-800 bg-white"
+                >
+                  <option value="Tourist / Sightseeing">
+                    Tourist / Sightseeing
+                  </option>
+                  <option value="Family / Friends Visit">
+                    Family / Friends Visit
+                  </option>
+                  <option value="Business / Conference Visit">
+                    Business / Conference Visit
+                  </option>
+                  <option value="Medical / Short-Stay Visit">
+                    Medical / Short-Stay Visit
+                  </option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">
+                  Full Name (As on Passport) *
+                </label>
+                <input
+                  type="text"
+                  name="fullName"
+                  value={visitData.fullName}
+                  onChange={handleChange}
+                  required
+                  placeholder="FULL NAME"
+                  className="w-full border-b-2 border-slate-200 focus:border-[#062148] py-2 outline-none font-bold text-slate-800 uppercase"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">
+                  Email Address (Used for Automatic Account &amp; Credentials) *
+                </label>
+                <input
+                  type="email"
+                  name="email"
+                  value={visitData.email}
+                  onChange={handleChange}
+                  required
+                  placeholder="visitor@domain.com"
+                  className="w-full border-b-2 border-slate-200 focus:border-[#062148] py-2 outline-none font-bold text-slate-800"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">
+                  Phone Number *
+                </label>
+                <input
+                  type="text"
+                  name="phone"
+                  value={visitData.phone}
+                  onChange={handleChange}
+                  required
+                  placeholder="+234 800 000 0000"
+                  className="w-full border-b-2 border-slate-200 focus:border-[#062148] py-2 outline-none font-bold text-slate-800"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">
+                  WhatsApp Number *
+                </label>
+                <input
+                  type="text"
+                  name="whatsapp"
+                  value={visitData.whatsapp}
+                  onChange={handleChange}
+                  required
+                  placeholder="+234 800 000 0000"
+                  className="w-full border-b-2 border-slate-200 focus:border-[#062148] py-2 outline-none font-bold text-slate-800"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">
+                  Nationality *
+                </label>
+                <input
+                  type="text"
+                  name="nationality"
+                  value={visitData.nationality}
+                  onChange={handleChange}
+                  required
+                  placeholder="Nigerian"
+                  className="w-full border-b-2 border-slate-200 focus:border-[#062148] py-2 outline-none font-bold text-slate-800"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">
+                  International Passport Number *
+                </label>
+                <input
+                  type="text"
+                  name="passportNumber"
+                  value={visitData.passportNumber}
+                  onChange={handleChange}
+                  required
+                  placeholder="A00000000"
+                  className="w-full border-b-2 border-slate-200 focus:border-[#062148] py-2 outline-none font-bold text-slate-800 uppercase"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">
+                  Passport Expiry Date *
+                </label>
+                <input
+                  type="date"
+                  name="passportExpiry"
+                  value={visitData.passportExpiry}
+                  onChange={handleChange}
+                  required
+                  className="w-full border-b-2 border-slate-200 focus:border-[#062148] py-2 outline-none font-bold text-slate-800"
+                />
+              </div>
             </div>
           </div>
 
-          <label className="flex items-start gap-2.5 text-xs text-slate-700">
-            <input
-              type="checkbox"
-              name="termsAgreed"
-              checked={visitData.termsAgreed}
-              onChange={handleChange}
-              className="mt-0.5"
-            />
-            <span>
-              I accept the visit and tourist visa terms and agree that after
-              payment, my portal account (using{" "}
-              <strong>{visitData.email || "my email"}</strong>) and generated
-              password will be created automatically and sent to my email.
-            </span>
-          </label>
+          {/* Section 2: Travel Schedule & Accommodation */}
+          <div className="space-y-4">
+            <div className="text-xs font-mono font-black uppercase tracking-widest text-[#062148] border-b border-slate-100 pb-2">
+              02 • Travel Dates &amp; Accommodation Plan
+            </div>
 
-          <button
-            type="submit"
-            disabled={submittingVisit}
-            className="w-full py-4 rounded-2xl font-black text-sm uppercase tracking-wider bg-[#062148] hover:bg-[#b48629] hover:text-[#062148] text-white transition shadow-lg cursor-pointer"
-          >
-            {submittingVisit
-              ? "PROCESSING PAYMENT, CREATING ACCOUNT & SENDING EMAIL..."
-              : `PAY ${selectedDestination.displayFee} & CREATE PORTAL ACCOUNT →`}
-          </button>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <label className="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">
+                  Planned Arrival Date *
+                </label>
+                <input
+                  type="date"
+                  name="arrivalDate"
+                  value={visitData.arrivalDate}
+                  onChange={handleChange}
+                  required
+                  className="w-full border-b-2 border-slate-200 focus:border-[#062148] py-2 outline-none font-bold text-slate-800"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">
+                  Planned Departure Date *
+                </label>
+                <input
+                  type="date"
+                  name="departureDate"
+                  value={visitData.departureDate}
+                  onChange={handleChange}
+                  required
+                  className="w-full border-b-2 border-slate-200 focus:border-[#062148] py-2 outline-none font-bold text-slate-800"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">
+                  Accommodation Type *
+                </label>
+                <select
+                  name="accommodationType"
+                  value={visitData.accommodationType}
+                  onChange={handleChange}
+                  className="w-full border-b-2 border-slate-200 focus:border-[#062148] py-2 outline-none font-bold text-slate-800 bg-white"
+                >
+                  <option value="Hotel Booking">Hotel Booking</option>
+                  <option value="Family / Friend Host">
+                    Family / Friend Host
+                  </option>
+                  <option value="Serviced Apartment / Airbnb">
+                    Serviced Apartment / Airbnb
+                  </option>
+                  <option value="Corporate / Event Sponsor">
+                    Corporate / Event Sponsor
+                  </option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">
+                  Hotel Name / Host Full Name &amp; Address *
+                </label>
+                <input
+                  type="text"
+                  name="hostOrHotelName"
+                  value={visitData.hostOrHotelName}
+                  onChange={handleChange}
+                  required
+                  placeholder="e.g. Hilton / Host Name & City"
+                  className="w-full border-b-2 border-slate-200 focus:border-[#062148] py-2 outline-none font-bold text-slate-800"
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">
+                  Purpose of Visit &amp; Return Plan *
+                </label>
+                <textarea
+                  name="tripPurpose"
+                  rows={2}
+                  required
+                  value={visitData.tripPurpose}
+                  onChange={handleChange}
+                  placeholder="Briefly describe your visit itinerary, reason for travel, and return commitment..."
+                  className="w-full border-2 border-slate-200 focus:border-[#062148] rounded-2xl p-3 outline-none font-medium text-slate-800"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Section 3: Supporting Documents Upload */}
+          <div className="space-y-4">
+            <div className="text-xs font-mono font-black uppercase tracking-widest text-[#062148] border-b border-slate-100 pb-2">
+              03 • Required Documents (Max 10MB Each)
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2">
+                <label className="block text-[10px] font-black text-[#062148] uppercase tracking-wider">
+                  Passport Data Page *
+                </label>
+                <input
+                  type="file"
+                  accept="image/*,.pdf"
+                  onChange={(e) => handleFileUpload(e, "passportCopy")}
+                  className="block w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-[11px] file:font-black file:bg-[#062148] file:text-white cursor-pointer"
+                />
+                {visitFiles.passportCopy && (
+                  <div className="text-[11px] font-bold text-emerald-700 truncate">
+                    ✓ {visitFiles.passportCopy.name} (
+                    {visitFiles.passportCopy.sizeKB} KB)
+                  </div>
+                )}
+              </div>
+
+              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2">
+                <label className="block text-[10px] font-black text-[#062148] uppercase tracking-wider">
+                  Passport Photograph *
+                </label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => handleFileUpload(e, "passportPhoto")}
+                  className="block w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-[11px] file:font-black file:bg-[#062148] file:text-white cursor-pointer"
+                />
+                {visitFiles.passportPhoto && (
+                  <div className="text-[11px] font-bold text-emerald-700 truncate">
+                    ✓ {visitFiles.passportPhoto.name} (
+                    {visitFiles.passportPhoto.sizeKB} KB)
+                  </div>
+                )}
+              </div>
+
+              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2">
+                <label className="block text-[10px] font-black text-[#062148] uppercase tracking-wider">
+                  Bank / Flight / Hotel Doc
+                </label>
+                <input
+                  type="file"
+                  accept="image/*,.pdf"
+                  onChange={(e) => handleFileUpload(e, "bankOrItineraryDoc")}
+                  className="block w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-[11px] file:font-black file:bg-[#b48629] file:text-[#062148] cursor-pointer"
+                />
+                {visitFiles.bankOrItineraryDoc && (
+                  <div className="text-[11px] font-bold text-emerald-700 truncate">
+                    ✓ {visitFiles.bankOrItineraryDoc.name} (
+                    {visitFiles.bankOrItineraryDoc.sizeKB} KB)
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Terms & Submit */}
+          <div className="space-y-4 pt-2 border-t border-slate-100">
+            <label className="flex items-start gap-3 text-xs text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                name="termsAgreed"
+                checked={visitData.termsAgreed}
+                onChange={handleChange}
+                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#062148] focus:ring-[#062148]"
+              />
+              <span>
+                I confirm that all passport, travel, and accommodation details
+                provided are accurate, that this visit is for temporary travel
+                with timely return, and I accept the{" "}
+                <strong>Visit &amp; Tourist Visa Terms &amp; Refund Policy</strong>.
+              </span>
+            </label>
+
+            <button
+              type="submit"
+              disabled={submittingVisit}
+              className="w-full py-4 rounded-2xl font-black text-sm uppercase tracking-wider bg-[#062148] hover:bg-[#b48629] hover:text-[#062148] text-white transition shadow-xl cursor-pointer"
+            >
+              {submittingVisit
+                ? "INITIALIZING PAYSTACK CHECKOUT..."
+                : `SUBMIT & PAY ${selectedDestination.displayFee} (≈ ₦${Math.round(selectedDestination.feeUSD * USD_TO_NGN_RATE).toLocaleString()}) →`}
+            </button>
+          </div>
         </form>
       )}
     </div>
