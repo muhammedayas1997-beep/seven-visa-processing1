@@ -74,6 +74,10 @@ export default function ApplicationForm() {
     "Tiler",
     "Laundry & Ironing Attendant",
     "Dry Cleaning Operator",
+    "Tailor / Garment Factory Worker",
+    "Fashion Designer / Dressmaker",
+    "Auto Painter / Spray Painter",
+    "Auto Body & Paint Technician",
     "Healthcare / Care Worker",
     "Driver",
     "Truck Driver",
@@ -87,7 +91,6 @@ export default function ApplicationForm() {
     "Factory / Production Line Worker",
     "Slaughterhouse / Meat Processing Worker",
     "Food Packaging Worker",
-    "Tailor / Garment Factory Worker",
     "Auto Mechanic / Technician",
     "AC / HVAC Technician",
     "Hospitality & Catering",
@@ -1296,7 +1299,7 @@ export default function ApplicationForm() {
                 value={formData.currentOccupation}
                 onChange={handleInputChange}
                 className="w-full border-b border-slate-200 py-2 focus:border-[#062148] outline-none text-slate-800 font-bold"
-                placeholder="e.g. Welder, Farmer, Mason, Laundry, Driver"
+                placeholder="e.g. Tailor, Auto Painter, Welder, Farmer, Mason"
                 required
               />
             </div>
