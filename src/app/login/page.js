@@ -4,12 +4,19 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { db } from "../../lib/firebase";
 import { getAuth, signInWithEmailAndPassword, signOut } from "firebase/auth";
-import { doc, getDoc } from "firebase/firestore";
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  where,
+} from "firebase/firestore";
 import Navbar from "../../components/Navbar";
 
 export default function UnifiedLoginPage() {
   const router = useRouter();
-  const auth = useMemo(() => getAuth(), []);
+  const auth = useMemo(() => getAuth(db.app), []);
 
   // 'user' for Applicant/User (email as loginUser + password) | 'admin' for Firebase Admin
   const [role, setRole] = useState("user");
@@ -54,13 +61,53 @@ export default function UnifiedLoginPage() {
 
     try {
       if (role === "admin") {
-        const cred = await signInWithEmailAndPassword(auth, cleanUser, cleanPass);
-        const userSnap = await getDoc(doc(db, "users", cred.user.uid));
+        // 1. Authenticate with Firebase Auth
+        let cred;
+        try {
+          cred = await signInWithEmailAndPassword(auth, cleanUser, cleanPass);
+        } catch (authErr) {
+          console.error("Firebase Auth error:", authErr);
+          const code = authErr?.code || "auth-error";
+          setErrorMsg(
+            `Auth failed (${code}): Check email/password or enable Email/Password sign-in in Firebase Authentication.`
+          );
+          setLoading(false);
+          return;
+        }
 
-        if (!userSnap.exists() || userSnap.data()?.role !== "admin") {
+        // 2. Verify role === "admin" in Firestore users/{uid} (with email fallback)
+        let isAdmin = false;
+        try {
+          const uidSnap = await getDoc(doc(db, "users", cred.user.uid));
+          if (uidSnap.exists() && uidSnap.data()?.role === "admin") {
+            isAdmin = true;
+          } else {
+            const q = query(
+              collection(db, "users"),
+              where("email", "==", cleanUser)
+            );
+            const emailSnap = await getDocs(q);
+            emailSnap.forEach((d) => {
+              if (d.data()?.role === "admin") {
+                isAdmin = true;
+              }
+            });
+          }
+        } catch (fsErr) {
+          console.error("Firestore role check error:", fsErr);
+          const code = fsErr?.code || "firestore-error";
           await signOut(auth);
           setErrorMsg(
-            "Wannan asusun ba shi da izinin Admin (role: admin) a Firestore users collection."
+            `Firestore role check failed (${code}): Check Firestore rules for /users.`
+          );
+          setLoading(false);
+          return;
+        }
+
+        if (!isAdmin) {
+          await signOut(auth);
+          setErrorMsg(
+            `Signed in, but no document with role="admin" was found for UID (${cred.user.uid}) or ${cleanUser} in /users.`
           );
           setLoading(false);
           return;
@@ -116,11 +163,8 @@ export default function UnifiedLoginPage() {
       router.push("/dashboard");
     } catch (err) {
       console.error("Login error:", err);
-      setErrorMsg(
-        role === "admin"
-          ? "Firebase Admin sign-in failed. Check your admin email and password."
-          : "Unable to sign in right now. Please try again."
-      );
+      const code = err?.code || err?.message || "unknown-error";
+      setErrorMsg(`Unable to sign in right now (${code}).`);
     } finally {
       setLoading(false);
     }
@@ -268,7 +312,7 @@ export default function UnifiedLoginPage() {
                 onChange={(e) => setLoginUser(e.target.value)}
                 placeholder={
                   role === "admin"
-                    ? "admin@sevenvisaprocessing.com"
+                    ? "ayas@sevenvisaprocessing.com"
                     : "your-email@example.com"
                 }
                 className="w-full border-b-2 border-slate-200 focus:border-[#062148] py-2.5 outline-none font-bold text-sm text-slate-900"
